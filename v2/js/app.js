@@ -347,7 +347,7 @@ function seed() {
   fatima.doses[`${today}|d2|08:00`] = 'taken';
   khaled.doses[`${today}|k1|09:00`] = 'taken';
   return {
-    lang: 'en', profile: 'fatima', role: 'caregiver', offline: false, queue: 0, setupDone: false, hideDemo: false,
+    lang: 'en', profile: 'fatima', role: 'caregiver', offline: false, queue: 0, setupDone: true, signedIn: false, hideDemo: false,
     members: MEMBERS(), people: { fatima, khaled },
     log: [
       { t: now() - 40 * MIN, who: 'm5', role: 'professional', what: lt('Viewed medication list', fatima) },
@@ -376,6 +376,7 @@ const MOODS = [['frown', L('Very low', 'منخفض جداً')], ['annoyed', L('L
 /* ---------- state ---------- */
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch { S = seed(); }
+S.setupDone = true; // V2: no first-run data wizard
 const UI = { tlf: 'all', vt: 'bp', rec: false, pf: 'All', auth: false, pubLang: 'ar', hl: null, hrec: null, hci: null, eo: null, et: [], ei: 0, ws: 0, wd: null, vres: null };
 function save() {
   if (S.offline) S.queue++;
@@ -590,7 +591,7 @@ Object.assign(AR, {
 /* V2 (C16): plain Arabic for medical words that a low-tech tester (T3) did not understand. */
 Object.assign(AR, { 'Vitals': 'القياسات (الضغط والسكر)', 'Systolic': 'الرقم العالي (الانقباضي)', 'Diastolic': 'الرقم المنخفض (الانبساطي)', 'Systolic BP': 'الضغط – الرقم العالي', 'Diastolic BP': 'الضغط – الرقم المنخفض', 'Alert thresholds': 'متى ننبّهكم (الحدود)', 'Systolic min': 'الرقم العالي – أقل قيمة', 'Systolic max': 'الرقم العالي – أعلى قيمة', 'Diastolic min': 'الرقم المنخفض – أقل قيمة', 'Diastolic max': 'الرقم المنخفض – أعلى قيمة', 'I heard you ✓ Writing down what you said…': 'سمعتكِ ✓ نكتب ما قلتِه…' });
 /* V2 strings. Family and Helper keep any earlier translation. */
-for (const [k, v] of Object.entries({"Save assignment": "حفظ التكليف", "{name} is taking this appointment": "المرافق في هذا الموعد: {name}", "Nobody assigned yet": "لم يُكلَّف أحد بعد", "Not saved yet: {name}": "لم يُحفظ بعد: {name}", "Assigned to {name}": "المكلّف: {name}", "Who is taking this appointment?": "من سيرافق في هذا الموعد؟", "Saved: {name} is taking this appointment": "تم الحفظ: المرافق في هذا الموعد: {name}", "Refill by {date}": "أعد الصرف قبل {date}", "No check-in yet today": "لا توجد متابعة اليوم بعد", "No one is handling this yet": "لم يتولَّ أحد هذا بعد", "Who is this app for?": "لمن هذا التطبيق؟", "Family": "العائلة", "Helper": "المساعدة المنزلية", "Elderly relative": "قريبكم المسنّ", "follow care and share the tasks": "تتابع الرعاية وتتقاسم المهام", "records notes, doses and check-ins": "تسجّل الملاحظات والأدوية والمتابعة", "uses a screen with a few big buttons": "يستخدم شاشة بأزرار كبيرة قليلة", "Got it": "فهمت", "Share today with the family WhatsApp group": "شارك أخبار اليوم مع مجموعة العائلة على واتساب", "Send family summary": "إرسال ملخص للعائلة", "Waiting for family check": "بانتظار تأكيد العائلة", "Help request added to the family timeline": "أُضيف طلب المساعدة إلى سجل العائلة", "Demo mode: no real calls or messages are sent": "وضع تجريبي: لا تُجرى مكالمات ولا تُرسل رسائل حقيقية", "Larger text": "تكبير الخط", "Normal text size": "حجم الخط العادي", "Dark theme": "الوضع الداكن", "Undo": "تراجع", "Next refill": "الصرف التالي", "Open medications": "فتح الأدوية", "Do you need help?": "هل تحتاج مساعدة؟", "We will call {name} first.": "سنتصل بـ{name} أولاً.", "Yes, call my family": "نعم، اتصل بعائلتي", "No, I am okay": "لا، أنا بخير", "Do you need help? Tap Yes to call your family.": "هل تحتاج مساعدة؟ اضغط نعم للاتصال بعائلتك.", "Undone": "تم التراجع", "One quick question": "سؤال سريع", "How easy was it to do the check-in?": "ما مدى سهولة إجراء المتابعة اليومية؟", "1 = very hard · 5 = very easy": "1 = صعب جداً · 5 = سهل جداً", "Skip": "تخطٍّ", "Thank you": "شكراً لك", "Big-button screen for {name}: medicine, reminders and “I need help”.": "شاشة بأزرار كبيرة لـ{name}: الدواء والتذكير و«أحتاج مساعدة».", "Light theme": "الوضع الفاتح"})) if (!AR[k]) AR[k] = v;
+for (const [k, v] of Object.entries({"Save assignment": "حفظ التكليف", "{name} is taking this appointment": "المرافق في هذا الموعد: {name}", "Nobody assigned yet": "لم يُكلَّف أحد بعد", "Not saved yet: {name}": "لم يُحفظ بعد: {name}", "Assigned to {name}": "المكلّف: {name}", "Who is taking this appointment?": "من سيرافق في هذا الموعد؟", "Saved: {name} is taking this appointment": "تم الحفظ: المرافق في هذا الموعد: {name}", "Refill by {date}": "أعد الصرف قبل {date}", "No check-in yet today": "لا توجد متابعة اليوم بعد", "No one is handling this yet": "لم يتولَّ أحد هذا بعد", "Who is this app for?": "لمن هذا التطبيق؟", "Family": "العائلة", "Helper": "المساعدة المنزلية", "Elderly relative": "قريبكم المسنّ", "follow care and share the tasks": "تتابع الرعاية وتتقاسم المهام", "records notes, doses and check-ins": "تسجّل الملاحظات والأدوية والمتابعة", "uses a screen with a few big buttons": "يستخدم شاشة بأزرار كبيرة قليلة", "Got it": "فهمت", "Share today with the family WhatsApp group": "شارك أخبار اليوم مع مجموعة العائلة على واتساب", "Send family summary": "إرسال ملخص للعائلة", "Waiting for family check": "بانتظار تأكيد العائلة", "Help request added to the family timeline": "أُضيف طلب المساعدة إلى سجل العائلة", "Demo mode: no real calls or messages are sent": "وضع تجريبي: لا تُجرى مكالمات ولا تُرسل رسائل حقيقية", "Larger text": "تكبير الخط", "Normal text size": "حجم الخط العادي", "Dark theme": "الوضع الداكن", "Undo": "تراجع", "Who is signing in?": "من الذي يسجّل الدخول؟", "Choose your name. Each person sees their own screen.": "اختر اسمك. يرى كل شخص شاشته الخاصة.", "Demo sign-in: no password, no real account. Only demo data is shown.": "دخول تجريبي: بلا كلمة مرور ولا حساب حقيقي. تُعرض بيانات تجريبية فقط.", "Sign out": "تسجيل الخروج", "Family member who coordinates care": "فرد من العائلة ينسّق الرعاية", "Family member who follows along": "فرد من العائلة يتابع", "Live-in helper": "العاملة المنزلية", "Nurse or other professional": "ممرضة أو مختص", "Elderly relative: big-button screen": "قريبكم المسنّ: شاشة بأزرار كبيرة", "Next refill": "الصرف التالي", "Open medications": "فتح الأدوية", "Do you need help?": "هل تحتاج مساعدة؟", "We will call {name} first.": "سنتصل بـ{name} أولاً.", "Yes, call my family": "نعم، اتصل بعائلتي", "No, I am okay": "لا، أنا بخير", "Do you need help? Tap Yes to call your family.": "هل تحتاج مساعدة؟ اضغط نعم للاتصال بعائلتك.", "Undone": "تم التراجع", "One quick question": "سؤال سريع", "How easy was it to do the check-in?": "ما مدى سهولة إجراء المتابعة اليومية؟", "1 = very hard · 5 = very easy": "1 = صعب جداً · 5 = سهل جداً", "Skip": "تخطٍّ", "Thank you": "شكراً لك", "Big-button screen for {name}: medicine, reminders and “I need help”.": "شاشة بأزرار كبيرة لـ{name}: الدواء والتذكير و«أحتاج مساعدة».", "Light theme": "الوضع الفاتح"})) if (!AR[k]) AR[k] = v;
 
 /* ---------- Helper app UI in the helper's own language (Tagalog). Keys are the English strings. ---------- */
 const HL = { tl: {
@@ -1159,7 +1160,6 @@ function vSettings() {
       <li><span class="c-n">${p.chain.length + 1}</span><strong>911</strong></li></ol></section>
   <section class="card stack"><h2>${ic('sliders-horizontal')} ${tr('Alert thresholds')}</h2><p class="note">${ic('stethoscope')} ${tr('Set these with your doctor. The app only alerts; it does not give medical advice.')}</p>${thForm(p)}</section>` : ''}
   <section class="card stack"><h2>${ic('smartphone')} ${tr('This device (demo)')}</h2>${deviceSettings()}
-    ${can('setup') ? `<button class="btn" data-act="setupAgain">${ic('wand-sparkles')} ${tr('Run setup again')}</button>` : ''}
     <p class="small muted">${ic('flask-conical')} ${tr('Prototype — demo data only. No real medical data is stored or sent.')}</p></section></div>`;
 }
 const thForm = (p, inModal) => `<form data-form="th" class="form">
@@ -1338,6 +1338,18 @@ function shell(route, body) {
   </div>`;
 }
 
+/* ---------- V2: demo sign-in (no real accounts, no passwords: the user only chooses who they are) ---------- */
+function vLogin() {
+  const accounts = [['caregiver', 'users', 'Family member who coordinates care'], ['family', 'user', 'Family member who follows along'], ['helper', 'hand-heart', 'Live-in helper'], ['professional', 'stethoscope', 'Nurse or other professional'], ['elder', 'smile', 'Elderly relative: big-button screen']];
+  const name = r => r === 'elder' ? pName(P()) : mName(ME[r]);
+  return `<div class="login"><header class="wz-top"><div class="brand"><img class="logo-mark" src="assets/logo-mark.svg" alt=""> ${tr('Ma3kom')}</div><button class="chip-btn" data-act="lang">${ic('languages')} ${S.lang === 'ar' ? 'English' : 'عربي'}</button></header>
+    <main class="login-card"><img class="login-logo" src="assets/logo.svg" alt="${esc(tr('Ma3kom'))}">
+      <h1>${tr('Who is signing in?')}</h1>
+      <p class="muted">${tr('Choose your name. Each person sees their own screen.')}</p>
+      <div class="stack" role="list">${accounts.map(([r, i, d]) => `<button class="acct" role="listitem" data-act="signIn" data-k="${r}">${ic(i)}<span><strong>${esc(name(r))}</strong><small>${esc(tr(d))}</small></span>${ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right')}</button>`).join('')}</div>
+      <p class="small muted login-note">${ic('flask-conical')} ${tr('Demo sign-in: no password, no real account. Only demo data is shown.')}</p>
+    </main></div>`;
+}
 function render() {
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
@@ -1346,6 +1358,7 @@ function render() {
   document.title = tr('Ma3kom') + ' – ' + tr('Prototype');
   const hash = location.hash.slice(2);
   if (hash.startsWith('e/')) return renderPublic(hash.slice(2));
+  if (!S.signedIn) { clearElderTimers(); UI.eo = null; $('#app').innerHTML = vLogin(); icons(); return; }
   escalations();
   if (S.role === 'helper') { lastRoute = 'h'; return renderHelper(hash.startsWith('h/') ? hash.slice(2) : ''); }
   let [route, sub] = hash.split('/'); route = route || 'dashboard';
@@ -1409,6 +1422,7 @@ const A = {
     modal(`<div class="row sb"><h2 style="margin:0">${ic('settings')} ${tr('Settings')}</h2><button class="ibtn" data-act="close" aria-label="${esc(tr('Close'))}">${ic('x')}</button></div>
       <div class="drawer">${deviceSettings()}<button class="btn" data-act="bigText" aria-pressed="${!!S.bigText}">${ic('a-large-small')} ${tr(S.bigText ? 'Normal text size' : 'Larger text')}</button><button class="btn" data-act="theme" aria-pressed="${S.theme === 'dark'}">${ic(S.theme === 'dark' ? 'sun' : 'moon')} ${tr(S.theme === 'dark' ? 'Light theme' : 'Dark theme')}</button></div>
       ${can('settings') ? `<a class="btn" href="#/settings">${ic('sliders-horizontal')} ${tr('All settings')}</a>` : ''}
+      <button class="btn" data-act="signOut">${ic('log-out')} ${tr('Sign out')}</button>
       ${S.role === 'helper' ? '' : testPanel()}
       <p class="small muted" style="margin-top:12px">${ic('flask-conical')} ${tr('Prototype — demo data only. No real medical data is stored or sent.')}</p>`);
     UI.sheet = 'drawer'; document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
@@ -1535,8 +1549,16 @@ const A = {
     UI.eo.type = d.k; addTL(p, { src: 'system', cat: 'Help request', text: bi(labels[d.k], { name: pB(p) }) }); save();
     speak(tr('Done. Your family can see this.')); render();
   },
+  signIn: d => {
+    S.signedIn = true; S.asElder = d.k === 'elder';
+    if (d.k === 'elder') { S.role = 'caregiver'; save(); UI.elderFrom = null; location.hash = '#/elder'; render(); return; }
+    S.role = d.k; log('Signed in as {role}', { role: B(ROLE_LABEL[d.k]) }); save();
+    const target = d.k === 'helper' ? '#/h' : '#/dashboard';
+    if (location.hash !== target) location.hash = target; else render();
+  },
+  signOut: () => { clearElderTimers(); UI.eo = null; S.signedIn = false; S.asElder = false; closeModal(); save(); location.hash = '#/dashboard'; render(); },
   openElder: () => { UI.elderFrom = location.hash && !location.hash.startsWith('#/elder') ? location.hash : '#/dashboard'; closeModal(); location.hash = '#/elder'; },
-  elderExit: () => { clearElderTimers(); UI.eo = null; location.hash = UI.elderFrom || '#/elderinfo'; UI.elderFrom = null; },
+  elderExit: () => { if (S.asElder) return A.signOut(); clearElderTimers(); UI.eo = null; location.hash = UI.elderFrom || '#/elderinfo'; UI.elderFrom = null; },
   sms: d => {
     const p = P(), r = { 1: 'Thank you, your medicine has been recorded ✓', 2: 'We will remind you in 30 minutes', 9: 'Your family has been notified. Someone will call you now.' }[d.k];
     UI.sms = [...(UI.sms || []), { me: true, t: d.k }, { me: false, t: r }];
@@ -1701,7 +1723,7 @@ const F = {
 const C = {
   viewRole: el => {
     if (el.value === 'elder') return A.openElder(); // C19: elderly mode is one of the "Viewing as" options
-    S.role = el.value; log('Switched view to {role}', { role: B(ROLE_LABEL[S.role]) }); closeModal(); save();
+    S.asElder = false; S.role = el.value; log('Switched view to {role}', { role: B(ROLE_LABEL[S.role]) }); closeModal(); save();
     const target = S.role === 'helper' ? '#/h' : location.hash.startsWith('#/h') ? '#/dashboard' : location.hash;
     if (target !== location.hash) location.hash = target; else render();
   },
@@ -1827,7 +1849,7 @@ wrapLog(A, 'eTook', 'elder_took_medicine');
 { const f = F.checkin; F.checkin = (v, fm) => { const r = f(v, fm); tlog('checkin_saved'); setTimeout(maybeRate, 400); return r; }; }
 window.addEventListener('hashchange', () => { if (TS().task) tlog('nav', location.hash); });
 // Quick set-up from the link, e.g. .../v2/?pid=V2-T3&variant=B
-{ const q = new URLSearchParams(location.search); if (q.get('pid') || q.get('variant') || q.get('ab')) { const t = TS(); if (q.get('pid')) { t.pid = q.get('pid'); t.rated = false; } if (/^[AB]$/.test(q.get('variant') || '')) t.ab.save = q.get('variant'); if (/^[AB]{5}$/i.test(q.get('ab') || '')) EXPS.forEach(([k], i) => { t.ab[k] = q.get('ab')[i].toUpperCase(); }); save(); tlog('session_start', 'link'); } }
+{ const q = new URLSearchParams(location.search); if (q.get('pid') || q.get('variant') || q.get('ab')) { S.signedIn = true; const t = TS(); if (q.get('pid')) { t.pid = q.get('pid'); t.rated = false; } if (/^[AB]$/.test(q.get('variant') || '')) t.ab.save = q.get('variant'); if (/^[AB]{5}$/i.test(q.get('ab') || '')) EXPS.forEach(([k], i) => { t.ab[k] = q.get('ab')[i].toUpperCase(); }); save(); tlog('session_start', 'link'); } }
 
 document.addEventListener('submit', e => { const f = e.target; if (f.dataset.form && F[f.dataset.form]) { e.preventDefault(); F[f.dataset.form](Object.fromEntries(new FormData(f)), f); } });
 document.addEventListener('input', e => {
