@@ -65,7 +65,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .list li{padding:10px 0;border-top:1px solid var(--line)}
 .list li:first-child{border-top:0}
 .tl li{display:grid;grid-template-columns:38px 1fr;gap:12px}
-.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);font-weight:700}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);font-weight:700;flex:none;aspect-ratio:1}
 .av.lg{width:56px;height:56px;font-size:1.3rem}
 .imp{border-inline-start:4px solid var(--bad);padding-inline-start:10px;background:var(--bad-soft);border-radius:8px;margin:6px 0;padding-block:8px}
 label{display:block;font-size:.85rem;font-weight:600;margin-bottom:3px}
