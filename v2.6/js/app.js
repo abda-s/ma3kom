@@ -686,7 +686,7 @@ Object.assign(AR, {
 'Home-care providers': 'مقدّمو الرعاية المنزلية',
 'App connections': 'ربط التطبيقات',
 'Privacy and roles': 'الخصوصية والأدوار',
-'Nurses, physio and labs': 'ممرضون وعلاج طبيعي ومختبرات', 'Prescriptions, reports and lab results': 'الوصفات والتقارير ونتائج المختبر',
+'Nurses, physio and labs': 'ممرضون وعلاج طبيعي ومختبرات', "Large text": "خط كبير", "all alerts and updates": "كل التنبيهات والتحديثات", "important alerts": "التنبيهات المهمة", "emergencies only": "الطوارئ فقط", "the alerts you picked": "التنبيهات التي اخترتها", "the app": "التطبيق", " and ": " و", "My own choice": "اختياري الخاص", "Important things": "الأمور المهمة", "Recommended": "مُوصى به", "Other news waits for the 8 pm summary": "باقي الأخبار تنتظر ملخص الساعة 8 مساءً", "You'll get {what} on {where}.": "ستصلك {what} عبر {where}.", "Emergencies always reach you, whatever you choose here.": "الطوارئ تصلك دائمًا مهما اخترت هنا.", "What should we tell you?": "بماذا نخبرك؟", "Every alert and update, right away": "كل تنبيه وتحديث فورًا", "Only what needs you today": "فقط ما يحتاجك اليوم", "Help button, falls and dangerous readings": "زر المساعدة والسقوط والقراءات الخطرة", "{n} of {t} alerts on": "{n} من {t} تنبيهات مفعّلة", "Where should we send it?": "أين نرسلها؟", "More options": "خيارات أخرى", "Quiet hours, daily summary, pick alerts one by one": "ساعات الهدوء، الملخص اليومي، اختيار التنبيهات واحدًا واحدًا", "One message at 8 pm with everything that waited": "رسالة واحدة الساعة 8 مساءً بكل ما انتظر", "Pick alerts one by one": "اختيار التنبيهات واحدًا واحدًا", "Alerts": "التنبيهات", "Custom": "مخصص", "Everything": "كل شيء", "Every alert and update, as it happens": "كل تنبيه وتحديث فور حدوثه", "Important only": "المهم فقط", "Missed medicine, vitals out of range and missed check-ins. Other updates wait for the daily summary.": "الأدوية الفائتة والقراءات خارج النطاق والمتابعات الفائتة. باقي التحديثات تنتظر الملخص اليومي.", "Emergencies only": "الطوارئ فقط", "Only the help button, falls and crisis readings": "زر المساعدة والسقوط والقراءات الحرجة فقط", "Alerts and messages": "التنبيهات والرسائل", "WhatsApp and SMS": "واتساب والرسائل النصية", "{name}'s care": "رعاية {name}", "Daily check-in": "المتابعة اليومية", "{time} · {name}": "{time} · {name}", "Alert limits": "حدود التنبيه", "BP": "الضغط", "Sugar": "السكر", "Basic phone": "الهاتف العادي", "Reminders by SMS": "التذكير برسالة نصية", "Reminders by WhatsApp": "التذكير عبر واتساب", "Reminders by voice call": "التذكير باتصال صوتي", "Emergencies always reach you by call, app, WhatsApp and SMS. You cannot turn them off.": "تصلك الطوارئ دائمًا باتصال وتطبيق وواتساب ورسالة نصية. لا يمكن إيقافها.", "What to send me": "ماذا أستلم", "Customize each alert": "تخصيص كل تنبيه", "{n} of {t} on": "{n} من {t} مفعّلة", "Send to": "أرسل إلى", "WhatsApp and SMS are used for important alerts. Updates stay in the app.": "يُستخدم واتساب والرسائل النصية للتنبيهات المهمة. التحديثات تبقى في التطبيق.", "Daily summary": "الملخص اليومي", "One message at 20:00 with everything that waited": "رسالة واحدة الساعة 20:00 بكل ما انتظر", "Turn off what you do not need. Changing any of these switches you to Custom.": "أوقف ما لا تحتاجه. أي تغيير هنا يحوّلك إلى مخصص.", "Always on": "مفعّل دائمًا", "Important": "مهم", "Update": "تحديث", "My phone number": "رقم هاتفي", "Connected · messages come from Ma3kom": "متصل · الرسائل تأتي من معكم", "Get important alerts on WhatsApp": "استلم التنبيهات المهمة على واتساب", "Works without internet, on any phone": "تعمل بدون إنترنت على أي هاتف", "Which alerts use these is set in Notifications.": "تحدد في الإشعارات أي التنبيهات تستخدمها.", "Example": "مثال", "{name} missed the 13:00 dose of {med}. Reply 1 if you are handling it.": "فاتت {name} جرعة 13:00 من {med}. رد 1 إذا كنت ستتولى الأمر.", "Edit limits": "تعديل الحدود", "For a phone without the app. Reply 1 means taken, 2 remind me later, 9 help.": "لهاتف بدون التطبيق. الرد 1 تم، 2 ذكّرني لاحقًا، 9 مساعدة.", "Medicine reminders by": "تذكير الدواء عبر", "Call if no reply": "اتصال عند عدم الرد", "Check-in": "المتابعة", "Missed medicine": "دواء فائت", "When a dose is missed or late": "عند فوات جرعة أو تأخرها", "Vitals out of range": "قراءات خارج النطاق", "Blood pressure or sugar outside the limits": "ضغط أو سكر خارج الحدود", "Missed check-in": "متابعة فائتة", "No daily check-in by the reminder time": "لم تتم المتابعة اليومية في موعدها", "Appointment reminders": "تذكير بالمواعيد", "The day before and 2 hours before": "قبل يوم وقبل ساعتين", "Tasks and family updates": "المهام وأخبار العائلة", "New tasks, notes and who is taking what": "مهام وملاحظات جديدة ومن يتولى ماذا", "Helper voice notes": "ملاحظات العاملة الصوتية", "New notes to check": "ملاحظات جديدة للمراجعة", "Choose how you hear about each kind of update.": "اختر كيف تصلك كل نوع من التحديثات.", "Emergencies": "الطوارئ", "Help button, crisis readings, falls. Always on: call, app and SMS.": "زر المساعدة والقراءات الحرجة والسقوط. مفعّلة دائمًا: اتصال وتطبيق ورسالة نصية.", "Quiet hours": "ساعات الهدوء", "No sound at night. Emergencies still come through.": "بدون صوت ليلًا. الطوارئ تصل دائمًا.", "From": "من", "To": "إلى", "App + SMS": "تطبيق + رسالة", "SMS messages": "الرسائل النصية", "Text messages to my phone": "رسائل نصية إلى هاتفي", "Used for anything set to \"App + SMS\" above, and when the app has no internet.": "تُستخدم لكل ما ضُبط على \"تطبيق + رسالة\" أعلاه، وعند انقطاع الإنترنت.", "{name}'s basic phone": "هاتف {name} العادي", "Medicine reminders by SMS": "تذكير الدواء برسالة نصية", "Reply 1 taken, 2 remind me later, 9 help": "رد 1 تم، 2 ذكّرني لاحقًا، 9 مساعدة", "Voice call if no reply": "اتصال صوتي عند عدم الرد", "An automated call 15 minutes later": "اتصال آلي بعد 15 دقيقة", "Message language": "لغة الرسائل", 'Text size': 'حجم الخط', 'Large': 'كبير', 'On': 'مفعّل', 'Off': 'متوقف', 'Demo and testing tools': 'أدوات العرض والاختبار', 'Not part of the real app': 'ليست جزءًا من التطبيق الفعلي', 'Prescriptions, reports and lab results': 'الوصفات والتقارير ونتائج المختبر',
 'Members, consent, access': 'الأعضاء والموافقة والاطلاع',
 'Check-in, escalation, alerts': 'المتابعة والتصعيد والتنبيهات',
 '1 translation to check': 'ترجمة واحدة للمراجعة',
@@ -1539,30 +1539,163 @@ function vMore() {
   const p = P();
   return `<h1>${tr('More')}</h1><div class="mo">${MORE_G.map(([g, ks]) => { const row = ks.filter(k => can(k)); if (!row.length) return ''; return `<p class="bn-sec"><span>${tr(g)}</span></p><div class="mo-g">${row.map(k => `<a class="mo-r" href="#/${k}"><span class="mo-i t-${MORE_T[k]}">${ic(R[k].i)}</span><span class="m-tx"><strong>${tr(R[k].l)}</strong><span class="small muted">${k === 'voice' && pv(p).length ? esc(tr(pv(p).length === 1 ? '1 translation to check' : '{n} translations to check', { n: pv(p).length })) : tr(R[k].d)}</span></span>${k === 'voice' && pv(p).length ? `<span class="mo-b" aria-label="${esc(tr('{n} to check', { n: pv(p).length }))}">${pv(p).length}</span>` : ''}${ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right', 'chev')}</a>`).join('')}</div>`; }).join('')}</div>`;
 }
-function deviceSettings() {
-  return `<div class="set-row"><label for="rs">${tr('Viewing as')}</label><select id="rs" data-chg="viewRole">${Object.keys(ROLE_LABEL).map(r => `<option value="${r}" ${S.role === r ? 'selected' : ''}>${esc(tr(ROLE_LABEL[r]))} · ${esc(mName(ME[r]))}</option>`).join('')}<option value="elder">${esc(tr('Elderly mode'))} · ${esc(pName(P()))}</option></select></div>
-    <div class="set-row"><span class="lbl">${tr('Language')}</span><button class="chip-btn" data-act="lang">${ic('languages')} ${S.lang === 'ar' ? 'English' : 'عربي'}</button></div>
-    <div class="set-row"><span class="lbl">${tr('Connection (demo)')}</span><button class="chip-btn" data-act="offline" aria-pressed="${S.offline}">${ic(S.offline ? 'wifi-off' : 'wifi')} ${tr(S.offline ? 'Offline' : 'Online')}</button></div>
-    <div class="set-row"><span class="lbl">${tr('Demo data')}</span><button class="chip-btn" data-act="reset">${ic('rotate-ccw')} ${tr('Reset demo')}</button></div>`;
+/* V2.6: gear menu = a plain list of real app settings, then the demo/testing tools folded away underneath. */
+const chev = () => ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right', 'dl-c');
+const dlRow = (icon, label, value, attrs) => `<li><${attrs.startsWith('href') ? 'a' : 'button'} class="dl-r" ${attrs}><span class="dl-i">${ic(icon)}</span><span class="dl-t">${label}</span>${value ? `<span class="dl-v">${value}</span>` : ''}${chev()}</${attrs.startsWith('href') ? 'a' : 'button'}></li>`;
+/* V2.6: device rows with clear controls: language as two buttons, text size and dark theme as on/off switches. */
+const tgRow = (icon, label, on, act) => `<li><button type="button" class="dl-r" role="switch" aria-checked="${!!on}" data-act="${act}"><span class="dl-i">${ic(icon)}</span><span class="dl-t">${label}</span><span class="swt ${on ? 'on' : ''}" aria-hidden="true"><i></i></span></button></li>`;
+const deviceRows = () => `<li class="sw-r"><span class="dl-i">${ic('languages')}</span><span class="dl-t">${tr('Language')}</span><div class="nt-seg" role="group" aria-label="${esc(tr('Language'))}">${[['en', 'English'], ['ar', 'العربية']].map(([v, l]) => `<button type="button" class="${S.lang === v ? 'on' : ''}" aria-pressed="${S.lang === v}" ${S.lang === v ? '' : 'data-act="lang"'}>${l}</button>`).join('')}</div></li>
+    ${tgRow('a-large-small', tr('Large text'), S.bigText, 'bigText')}
+    ${tgRow('moon', tr('Dark theme'), S.theme === 'dark', 'theme')}`;
+function appSettingsList(drawer) {
+  return `<ul class="dl">
+    ${drawer ? deviceRows() : dlRow('languages', tr('Language'), S.lang === 'ar' ? 'العربية' : 'English', 'data-act="lang"')}
+    ${drawer && can('settings') ? dlRow('sliders-horizontal', tr('All settings'), '', 'href="#/settings"') : ''}
+    <li><button class="dl-r out" data-act="signOut"><span class="dl-i">${ic('log-out')}</span><span class="dl-t">${tr('Sign out')}</span></button></li>
+  </ul>`;
 }
+function demoTools() {
+  return `<details class="dl-demo"><summary><span class="dl-i">${ic('flask-conical')}</span><span class="dl-t">${tr('Demo and testing tools')}<small>${tr('Not part of the real app')}</small></span>${ic('chevron-down', 'dl-c dl-x')}</summary>
+    <div class="set-row"><label for="rs">${tr('Viewing as')}</label><select id="rs" data-chg="viewRole">${Object.keys(ROLE_LABEL).map(r => `<option value="${r}" ${S.role === r ? 'selected' : ''}>${esc(tr(ROLE_LABEL[r]))} · ${esc(mName(ME[r]))}</option>`).join('')}<option value="elder">${esc(tr('Elderly mode'))} · ${esc(pName(P()))}</option></select></div>
+    <div class="set-row"><span class="lbl">${tr('Connection (demo)')}</span><button class="chip-btn" data-act="offline" aria-pressed="${S.offline}">${ic(S.offline ? 'wifi-off' : 'wifi')} ${tr(S.offline ? 'Offline' : 'Online')}</button></div>
+    ${can('family') ? `<div class="set-row"><span class="lbl">${tr('Check-in')}</span><button class="chip-btn" data-act="simMissed">${ic('play')} ${tr('Simulate missed check-in')}</button></div>` : ''}
+    <div class="set-row"><span class="lbl">${tr('Demo data')}</span><button class="chip-btn" data-act="reset">${ic('rotate-ccw')} ${tr('Reset demo')}</button></div>
+  </details>`;
+}
+const deviceSettings = () => appSettingsList(false) + demoTools();
 function setC(i, t, c, body) { return `<section class="stc"><div class="stc-h"><span class="stc-i ${c}">${ic(i)}</span><h2>${t}</h2></div>${body}</section>`; }
-function vSettings() {
-  const p = P(), fam = can('family'), th = p.th;
+/* V2.6: Settings redesign. One short grouped list; each row opens its own page (#/settings/<page>).
+   Notifications use presets (Everything / Important only / Emergencies only) + channels (App, WhatsApp, SMS).
+   Saved per role on this device (prototype only: it does not change which alerts fire). */
+const N_ALERTS = [
+  ['med', 'pill', 'Missed medicine', 'important', 'cfp'],
+  ['vit', 'heart-pulse', 'Vitals out of range', 'important', 'cfp'],
+  ['ci', 'clipboard-check', 'Missed check-in', 'important', 'cf'],
+  ['appt', 'calendar-days', 'Appointment reminders', 'update', 'cfp'],
+  ['task', 'list-checks', 'Tasks and family updates', 'update', 'cf'],
+  ['voice', 'mic', 'Helper voice notes', 'update', 'cf']
+];
+const N_PRESETS = [
+  ['all', 'Everything', 'Every alert and update, as it happens'],
+  ['important', 'Important only', 'Missed medicine, vitals out of range and missed check-ins. Other updates wait for the daily summary.'],
+  ['urgent', 'Emergencies only', 'Only the help button, falls and crisis readings']
+];
+const N_DEF = { preset: 'important', wa: true, sms: false, quiet: true, qFrom: '22:00', qTo: '07:00', digest: true, custom: null, eRem: 'sms', eCall: true, eLang: 'ar' };
+function nPrefs() { S.notif = S.notif || {}; return (S.notif[S.role] = Object.assign({}, N_DEF, S.notif[S.role])); }
+const roleCode = () => ({ caregiver: 'c', family: 'f', professional: 'p' }[S.role] || 'c');
+const myAlerts = () => N_ALERTS.filter(a => a[4].includes(roleCode()));
+function alertOn(n, a) {
+  if (n.preset === 'custom' && n.custom) return !!n.custom[a[0]];
+  return n.preset === 'all' || (n.preset === 'important' && a[3] === 'important');
+}
+const presetLabel = n => n.preset === 'custom' ? tr('Custom') : tr(N_PRESETS.find(x => x[0] === n.preset)[1]);
+const chanLabel = n => [tr('App'), n.wa && 'WhatsApp', n.sms && tr('SMS')].filter(Boolean).join(' · ');
+const swt = (k, on, label, act = 'nTog') => `<button type="button" class="swt ${on ? 'on' : ''}" role="switch" aria-checked="${!!on}" aria-label="${esc(label)}" data-act="${act}" data-k="${k}"><i></i></button>`;
+const sRow = (icon, label, value, href, tone = '') => `<li><a class="dl-r" href="#/settings/${href}"><span class="dl-i ${tone}">${ic(icon)}</span><span class="dl-t">${label}${value ? `<small>${value}</small>` : ''}</span>${chev()}</a></li>`;
+const sGroup = (title, rows) => rows ? `<p class="sg-h">${title}</p><ul class="dl">${rows}</ul>` : '';
+const sPage = (title, body) => `<div class="wz">${wzTop('goSettings', tr('Settings'))}<h1 class="wz-h1">${title}</h1>${body}</div>`;
+const swRow = (k, on, label, sub, act) => `<li class="sw-r"><span class="dl-t">${label}${sub ? `<small>${sub}</small>` : ''}</span>${swt(k, on, typeof label === 'string' ? label.replace(/<[^>]+>/g, '') : '', act)}</li>`;
+
+function vSettings(sub) {
+  const p = P(), fam = can('family'), n = nPrefs(), th = p.th;
+  if (sub === 'notif') return setNotif(n);
+  if (sub === 'custom') return setCustom(n);
+  if (sub === 'channels') return setNotif(n);
+  if (sub === 'nmore') return setNMore(n);
+  if (fam && sub === 'checkin') return setCheckin(p);
+  if (fam && sub === 'chain') return setChain(p);
+  if (fam && sub === 'limits') return setLimits(p);
+  if (fam && sub === 'phone') return setPhone(p, n);
   return `<div class="wz">${wzTop('goMore', tr('More'))}<h1 class="wz-h1">${tr('Settings')}</h1>
-  ${fam ? setC('clipboard-check', tr('Daily check-in'), 'lim', `<label class="vc-lb" for="cb">${tr('Who does it')}</label><div class="stsel"><select id="cb" data-chg="ciBy">${memberOpts(p.ciBy)}</select>${ic('chevron-down')}</div>
+    ${sGroup(tr('Alerts'), sRow('bell', tr('Notifications'), esc(nShort(n)), 'notif', 't-amb'))}
+    ${fam ? sGroup(esc(tr("{name}'s care", { name: pName(p) })),
+      sRow('clipboard-check', tr('Daily check-in'), esc(tr('{time} · {name}', { time: p.ciTime, name: mName(p.ciBy) })), 'checkin', 't-lim')
+      + sRow('siren', tr('Who we call first'), esc([...p.chain.map(mName), '911'].join(' → ')), 'chain', 't-cor')
+      + sRow('sliders-horizontal', tr('Alert limits'), esc(`${tr('BP')} ${th.sys[1]}/${th.dia[1]} · ${tr('Sugar')} ${th.sugar[0]}–${th.sugar[1]}`), 'limits', 't-amb')
+      + sRow('smartphone', tr('Basic phone'), esc(tr({ sms: 'Reminders by SMS', wa: 'Reminders by WhatsApp', call: 'Reminders by voice call' }[n.eRem])), 'phone', 't-ind')) : ''}
+    ${sGroup(tr('This device'), deviceRows())}
+    <ul class="dl sg-gap"><li><button class="dl-r out" data-act="signOut"><span class="dl-i">${ic('log-out')}</span><span class="dl-t">${tr('Sign out')}</span></button></li></ul>
+    ${demoTools()}
+    <p class="small muted sg-foot">${tr('Prototype: demo data only. No real medical data is stored or sent.')}</p></div>`;
+}
+
+/* V2.6b: Notifications simplified to 2 questions. A plain sentence on top says what you will get;
+   quiet hours, daily summary and per-alert choice sit behind "More options". */
+const N_WHAT = { all: 'all alerts and updates', important: 'important alerts', urgent: 'emergencies only', custom: 'the alerts you picked' };
+function nWhere(n) {
+  const c = [tr('the app'), n.wa && 'WhatsApp', n.sms && tr('SMS')].filter(Boolean);
+  return c.length > 1 ? c.slice(0, -1).join(tr(', ')) + tr(' and ') + c.at(-1) : c[0];
+}
+const nShort = n => `${n.preset === 'custom' ? tr('My own choice') : tr({ all: 'Everything', important: 'Important things', urgent: 'Emergencies only' }[n.preset])} · ${[tr('App'), n.wa && 'WhatsApp', n.sms && tr('SMS')].filter(Boolean).join(', ')}`;
+function setNotif(n) {
+  const me = S.members.find(m => m.id === ME[S.role]), ph = me ? esc(me.phone) : '';
+  const inc = myAlerts();
+  const card = (k, title, sub, rec) => {
+    const on = n.preset === k;
+    const list = k === 'important' ? `<span class="q-inc">${inc.filter(a => a[3] === 'important').map(a => `<span>${ic('check')} ${tr(a[2])}</span>`).join('')}<span class="q-later">${ic('clock')} ${tr('Other news waits for the 8 pm summary')}</span></span>` : '';
+    return `<li><button type="button" class="pr-r q-c ${on ? 'on' : ''}" aria-pressed="${on}" data-act="nSet" data-k="preset" data-v="${k}"><span class="pr-dot"></span><span class="dl-t"><span>${tr(title)}${rec ? ` <b class="q-rec">${tr('Recommended')}</b>` : ''}</span><small>${tr(sub)}</small>${on || k === 'important' ? list : ''}</span></button></li>`;
+  };
+  const chan = (k, icon, label, fixed) => `<li class="sw-r"><span class="dl-i ${k === 'wa' ? 't-grn' : ''}">${ic(icon)}</span><span class="dl-t">${label}<small data-allow-mixed>${fixed ? tr('Always on') : ph}</small></span>${fixed ? '' : swt(k, n[k], label)}</li>`;
+  return sPage(tr('Notifications'), `
+    <div class="q-sum">${ic('bell-ring')}<p><strong>${esc(tr("You'll get {what} on {where}.", { what: tr(N_WHAT[n.preset]), where: nWhere(n) }))}</strong><span>${tr('Emergencies always reach you, whatever you choose here.')}</span></p></div>
+    <p class="sg-h q-h"><span class="q-n">1</span>${tr('What should we tell you?')}</p>
+    <ul class="dl">${card('all', 'Everything', 'Every alert and update, right away')}${card('important', 'Important things', 'Only what needs you today', true)}${card('urgent', 'Emergencies only', 'Help button, falls and dangerous readings')}
+      ${n.preset === 'custom' ? `<li><a class="pr-r q-c on" href="#/settings/custom"><span class="pr-dot"></span><span class="dl-t">${tr('My own choice')}<small>${esc(tr('{n} of {t} alerts on', { n: inc.filter(a => alertOn(n, a)).length, t: inc.length }))}</small></span>${chev()}</a></li>` : ''}</ul>
+    <p class="sg-h q-h"><span class="q-n">2</span>${tr('Where should we send it?')}</p>
+    <ul class="dl">${chan('app', 'smartphone', tr('App'), true)}${chan('wa', 'message-circle', 'WhatsApp')}${chan('sms', 'message-square-text', tr('SMS'))}</ul>
+    <ul class="dl sg-gap">${sRow('sliders-horizontal', tr('More options'), esc(tr('Quiet hours, daily summary, pick alerts one by one')), 'nmore')}</ul>`);
+}
+function setNMore(n) {
+  return `<div class="wz">${wzTop('goNotif', tr('Notifications'))}<h1 class="wz-h1">${tr('More options')}</h1>
+    <ul class="dl">
+      ${swRow('quiet', n.quiet, tr('Quiet hours'), tr('No sound at night. Emergencies still come through.'))}
+      ${n.quiet ? `<li class="nt-qt"><label>${tr('From')}<input type="time" value="${n.qFrom}" data-chg="nTime" data-k="qFrom"></label><label>${tr('To')}<input type="time" value="${n.qTo}" data-chg="nTime" data-k="qTo"></label></li>` : ''}
+      ${swRow('digest', n.digest, tr('Daily summary'), tr('One message at 8 pm with everything that waited'))}
+    </ul>
+    <ul class="dl">${sRow('list-checks', tr('Pick alerts one by one'), esc(tr('{n} of {t} alerts on', { n: myAlerts().filter(a => alertOn(n, a)).length, t: myAlerts().length })), 'custom')}</ul></div>`;
+}
+function setCustom(n) {
+  const rows = myAlerts().map(a => swRow(a[0], alertOn(n, a), `<span class="cu-l">${ic(a[1])} ${tr(a[2])}</span>`, tr(a[3] === 'important' ? 'Important' : 'Update'), 'nAlert')).join('');
+  return `<div class="wz">${wzTop('goNMore', tr('More options'))}<h1 class="wz-h1">${tr('Pick alerts one by one')}</h1>
+    <p class="small muted">${tr('Turn off what you do not need. Changing any of these switches you to Custom.')}</p>
+    <ul class="dl">${swRow('_', true, `<span class="cu-l">${ic('siren')} ${tr('Emergencies')}</span>`, tr('Always on'), 'noop').replace('<button', '<button disabled')}${rows}</ul></div>`;
+}
+function setChannels(n) {
+  const me = S.members.find(m => m.id === ME[S.role]);
+  return sPage(tr('WhatsApp and SMS'), `
+    <ul class="dl"><li class="sw-r"><span class="dl-t">${tr('My phone number')}<small data-allow-mixed>${esc(me ? me.phone : '')}</small></span></li>
+      ${swRow('wa', n.wa, 'WhatsApp', n.wa ? tr('Connected · messages come from Ma3kom') : tr('Get important alerts on WhatsApp'))}
+      ${swRow('sms', n.sms, tr('SMS'), tr('Works without internet, on any phone'))}</ul>
+    <p class="small muted">${tr('Which alerts use these is set in Notifications.')}</p>
+    ${n.wa ? `<p class="sg-h">${tr('Example')}</p><div class="wa-bub"><strong>Ma3kom</strong><span>${esc(tr('{name} missed the 13:00 dose of {med}. Reply 1 if you are handling it.', { name: pName(P()), med: tx(P().meds[0].name) }))}</span><small>13:30 ✓✓</small></div>` : ''}`);
+}
+function setCheckin(p) {
+  return sPage(tr('Daily check-in'), `<section class="card">
+    <label class="vc-lb" for="cb">${tr('Who does it')}</label><div class="stsel"><select id="cb" data-chg="ciBy">${memberOpts(p.ciBy)}</select>${ic('chevron-down')}</div>
     <label class="vc-lb" for="ct">${tr('Reminder time')}</label><div class="stsel"><input id="ct" type="time" value="${p.ciTime}" data-chg="ciTime">${ic('clock')}</div>
-    <p class="small muted">${esc(tr('No check-in 30 min after {time}: reminder to {name}. Still missing after 1 h: we call the escalation order.', { time: p.ciTime, name: mName(p.ciBy) }))}</p>
-    <button class="wz-link-btn" data-act="simMissed">${ic('play')} ${tr('Simulate missed check-in')}</button>`)
-  + setC('siren', tr('Who we call first'), 'cor', `<p class="small muted">${tr('In an emergency we call in this order until someone answers. 911 is always last.')}</p>
+    <p class="small muted">${esc(tr('No check-in 30 min after {time}: reminder to {name}. Still missing after 1 h: we call the escalation order.', { time: p.ciTime, name: mName(p.ciBy) }))}</p></section>`);
+}
+function setChain(p) {
+  return sPage(tr('Who we call first'), `<p class="small muted">${tr('In an emergency we call in this order until someone answers. 911 is always last.')}</p>
     <ol class="chain2">${p.chain.map((id, i) => `<li><span class="c-n">${i + 1}</span><strong>${esc(mName(id))}</strong><span class="sp"></span>
       <button class="ibtn" data-act="chainMv" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="${esc(tr('Move {name} up', { name: mName(id) }))}">${ic('arrow-up')}</button>
       <button class="ibtn" data-act="chainMv" data-i="${i}" data-d="1" ${i === p.chain.length - 1 ? 'disabled' : ''} aria-label="${esc(tr('Move {name} down', { name: mName(id) }))}">${ic('arrow-down')}</button></li>`).join('')}
-      <li><span class="c-n red">${p.chain.length + 1}</span><strong>911</strong></li></ol>`)
-  + setC('sliders-horizontal', tr('Alert thresholds'), 'amb', `<p class="note">${ic('stethoscope')} ${tr('Set these with your doctor. The app only alerts; it gives no medical advice.')}</p>
-    <div class="thr"><strong>${tr('Blood pressure')}</strong><span>${th.sys[0]}–${th.sys[1]} / ${th.dia[0]}–${th.dia[1]} ${tr('mmHg')}</span></div><div class="thr"><strong>${tr('Blood sugar')}</strong><span>${th.sugar[0]}–${th.sugar[1]} ${tr('mg/dL')}</span></div>
-    <button class="wz-go ghost" data-act="thSheet">${ic('pencil')} ${tr('Edit thresholds')}</button>`)
-  + setC('smartphone', tr('Basic phones'), 'ind', `<p class="small muted">${tr('No smartphone? Reminders also come by voice call and SMS. Replying 1 means taken, 2 remind me later, 9 help.')}</p><p class="stsms">${tr('Time for {med}. Reply 1 if you took it, 2 to be reminded in 30 minutes, 9 for help.', { med: tx(p.meds[0].name) })}</p>`) : ''}
-  ${setC('settings', tr('This device'), 'grn', `${deviceSettings()}<button class="wz-go ghost out" data-act="signOut">${ic('log-out')} ${tr('Sign out')}</button><p class="small muted">${tr('Prototype: demo data only. No real medical data is stored or sent.')}</p>`)}</div>`;
+      <li><span class="c-n red">${p.chain.length + 1}</span><strong>911</strong></li></ol>`);
+}
+function setLimits(p) {
+  const th = p.th;
+  return sPage(tr('Alert limits'), `<p class="note">${ic('stethoscope')} ${tr('Set these with your doctor. The app only alerts; it gives no medical advice.')}</p>
+    <section class="card"><div class="thr"><strong>${tr('Blood pressure')}</strong><span>${th.sys[0]}–${th.sys[1]} / ${th.dia[0]}–${th.dia[1]} ${tr('mmHg')}</span></div><div class="thr"><strong>${tr('Blood sugar')}</strong><span>${th.sugar[0]}–${th.sugar[1]} ${tr('mg/dL')}</span></div></section>
+    <button class="wz-go ghost" data-act="thSheet">${ic('pencil')} ${tr('Edit limits')}</button>`);
+}
+function setPhone(p, n) {
+  const opt = (v, l, i) => `<li><button type="button" class="pr-r ${n.eRem === v ? 'on' : ''}" aria-pressed="${n.eRem === v}" data-act="nSet" data-k="eRem" data-v="${v}"><span class="pr-dot"></span><span class="dl-t">${ic(i)} ${tr(l)}</span></button></li>`;
+  return sPage(esc(tr("{name}'s basic phone", { name: pName(p) })), `
+    <p class="small muted">${tr('For a phone without the app. Reply 1 means taken, 2 remind me later, 9 help.')}</p>
+    <p class="sg-h">${tr('Medicine reminders by')}</p><ul class="dl">${opt('sms', 'SMS', 'message-square-text')}${opt('wa', 'WhatsApp', 'message-circle')}${opt('call', 'Voice call', 'phone')}</ul>
+    <ul class="dl sg-gap">${swRow('eCall', n.eCall, tr('Call if no reply'), tr('An automated call 15 minutes later'))}
+      <li class="sw-r"><span class="dl-t">${tr('Message language')}</span><div class="nt-seg">${[['ar', 'العربية'], ['en', 'English']].map(([v, l]) => `<button type="button" class="${n.eLang === v ? 'on' : ''}" aria-pressed="${n.eLang === v}" data-act="nSet" data-k="eLang" data-v="${v}">${l}</button>`).join('')}</div></li></ul>
+    <p class="sg-h">${tr('Example')}</p><p class="stsms">${tr('Time for {med}. Reply 1 if you took it, 2 to be reminded in 30 minutes, 9 for help.', { med: tx(p.meds[0].name) })}</p>`);
 }
 const thForm = (p, inModal) => `<form data-form="th" class="form">
   <div><label for="ths0">${tr('Systolic min')}</label><input id="ths0" type="number" name="s0" value="${p.th.sys[0]}"></div><div><label for="ths1">${tr('Systolic max')}</label><input id="ths1" type="number" name="s1" value="${p.th.sys[1]}"></div>
@@ -1869,14 +2002,19 @@ const A = {
     if (!S.offline) { const n = S.queue; S.queue = 0; toast(n ? tr('Back online — {n} change(s) synced', { n }) : tr('Back online')); } else toast(tr('Offline mode: changes will sync later'));
     upd(); if (UI.sheet === 'drawer') A.drawer();
   },
-  bigText: () => { S.bigText = !S.bigText; upd(); A.drawer(); },
-  theme: () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; upd(); A.drawer(); },
+  bigText: () => { S.bigText = !S.bigText; upd(); if (UI.sheet === 'drawer') A.drawer(); },
+  theme: () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; upd(); if (UI.sheet === 'drawer') A.drawer(); },
+  nSet: d => { nPrefs()[d.k] = d.v; upd(); },
+  nTog: d => { const n = nPrefs(); n[d.k] = !n[d.k]; upd(); },
+  nAlert: d => { const n = nPrefs(); const cur = Object.fromEntries(myAlerts().map(a => [a[0], alertOn(n, a)])); cur[d.k] = !cur[d.k]; n.custom = cur; n.preset = 'custom'; upd(); },
+  noop: () => {},
+  goSettings: () => { location.hash = '#/settings'; },
+  goNotif: () => { location.hash = '#/settings/notif'; },
+  goNMore: () => { location.hash = '#/settings/nmore'; },
   hideDemo: () => { S.hideDemo = true; upd(); },
   drawer: () => {
     modal(`<div class="row sb"><h2 style="margin:0">${ic('settings')} ${tr('Settings')}</h2><button class="ibtn" data-act="close" aria-label="${esc(tr('Close'))}">${ic('x')}</button></div>
-      <div class="drawer">${deviceSettings()}<button class="btn" data-act="bigText" aria-pressed="${!!S.bigText}">${ic('a-large-small')} ${tr(S.bigText ? 'Normal text size' : 'Larger text')}</button><button class="btn" data-act="theme" aria-pressed="${S.theme === 'dark'}">${ic(S.theme === 'dark' ? 'sun' : 'moon')} ${tr(S.theme === 'dark' ? 'Light theme' : 'Dark theme')}</button></div>
-      ${can('settings') ? `<a class="btn" href="#/settings">${ic('sliders-horizontal')} ${tr('All settings')}</a>` : ''}
-      <button class="btn" data-act="signOut">${ic('log-out')} ${tr('Sign out')}</button>
+      <div class="drawer">${appSettingsList(true)}${demoTools()}</div>
       ${'' /* V2.6: Test session (facilitator) panel removed */}
       <p class="small muted" style="margin-top:12px">${ic('flask-conical')} ${tr('Prototype — demo data only. No real medical data is stored or sent.')}</p>`);
     UI.sheet = 'drawer'; document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
@@ -2252,6 +2390,7 @@ const C = {
     if (target !== location.hash) location.hash = target; else render();
   },
   ciBy: el => { P().ciBy = el.value; upd(); toast(tr('Saved')); },
+  nTime: el => { nPrefs()[el.dataset.k] = el.value; upd(); toast(tr('Saved')); },
   ciTime: el => { P().ciTime = el.value; upd(); toast(tr('Saved')); },
   apptDirty: el => { const a = P().appts.find(x => x.id === el.dataset.id), box = el.closest('.assign'), dirty = el.value !== a.with; box.classList.toggle('dirty', dirty); const b = box.querySelector('[data-act=apptSave]'); b.disabled = !dirty; const st = box.querySelector('.assign-status'); st.className = 'small assign-status ' + (dirty ? 'warn-t' : 'muted'); st.textContent = dirty ? tr('Not saved yet: {name}', { name: mName(el.value) }) : '✓ ' + tr('{name} is taking this appointment', { name: mName(a.with) }); },
   twDv: el => { UI.tw.dv = el.value; },
