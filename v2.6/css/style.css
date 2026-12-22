@@ -1033,3 +1033,15 @@ html[dir=rtl] .lucide-log-out{transform:scaleX(-1)}
 .sw-r .dl-i{margin-inline-end:-2px}
 span.swt{display:inline-block;pointer-events:none}
 .dl .sw-r{padding:8px 14px}
+
+/* V2.6: emergency rules (3 levels) */
+.lv{background:var(--surface);border:1px solid var(--line);border-inline-start:6px solid var(--lvc);border-radius:18px;padding:16px;display:grid;gap:10px}
+.lv-e{--lvc:var(--bad);--lvs:var(--bad-soft)}.lv-a{--lvc:var(--warn);--lvs:var(--warn-soft)}.lv-u{--lvc:var(--info);--lvs:var(--info-soft)}
+.lv-h{display:flex;gap:12px;align-items:flex-start}.lv-h h2{margin:0;font-size:1.1rem;color:var(--lvc)}.lv-h p{margin:2px 0 0;font-size:.9rem;color:var(--muted)}
+.lv-i{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--lvs);color:var(--lvc);flex:none}
+.lv-k{margin:4px 0 -4px;font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.lv-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lv-l li{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border-radius:12px;padding:10px 12px;font-weight:600;font-size:.95rem}
+.lv-l .ico{color:var(--lvc);margin-top:2px}
+.lv-ci{display:grid;gap:6px;font-size:.88rem;color:var(--muted)}
+.lv .wz-go{min-height:48px}
