@@ -41,8 +41,8 @@ Tick each box when it's done: `- [x]`.
 - [x] Hide the family logistics (who's taking him, etc.)
 
 ## Home keeper interface
-- [ ] Add an emergency button
-- [ ] She can log blood pressure and blood sugar
+- [x] Add an emergency button
+- [x] She can log blood pressure and blood sugar
 
 ## Elderly mode
 - [ ] Smaller Record and Call buttons, moved to the bottom
