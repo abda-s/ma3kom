@@ -294,6 +294,7 @@ function seed() {
       { id: uid(), t: now() - 3 * H, src: 'system', who: null, cat: 'Vitals', vit: { type: 'bp', val: '152/94', lvl: 'warn', low: false }, text: L('Blood pressure 152/94 is above the alert threshold (140/90). Layla and Omar were notified.', 'ضغط الدم 152/94 أعلى من حد التنبيه (140/90). تم إبلاغ ليلى وعمر.'), important: true, handled: null },
       { id: uid(), t: now() - 5 * H, src: 'family', who: 'm2', cat: 'Visit', text: L('Visited this morning, brought groceries and fixed the bathroom grab bar.', 'زرتها هذا الصباح وأحضرت المشتريات وأصلحت مقبض الإمساك في الحمام.'), important: false },
       { id: uid(), t: now() - 26 * H, src: 'professional', who: 'm5', cat: 'Visit report', text: L('Home visit: wound on left foot healing well. Blood pressure 134/84. Next visit in one week.', 'زيارة منزلية: جرح القدم اليسرى يلتئم جيداً. ضغط الدم 134/84. الزيارة القادمة بعد أسبوع.'), important: false },
+      { id: uid(), t: at(-1, 9), src: 'system', who: null, cat: 'Medication', text: L('Refill reminder sent to Omar: Metformin, Amlodipine.', 'أُرسل تذكير بإعادة الصرف إلى عمر: ميتفورمين، أملوديبين.'), important: false },
       { id: uid(), t: now() - 30 * H, src: 'helper', who: 'm4', cat: 'Meals', text: L('Ate full lunch: rice, chicken and salad. Drank 6 glasses of water today.', 'تناولت غداءً كاملاً: أرز ودجاج وسلطة. شربت 6 أكواب ماء اليوم.'), orig: 'Kumain si Lola ng buong tanghalian: kanin, manok at salad.', voice: true, important: false },
       { id: uid(), t: now() - 50 * H, src: 'family', who: 'm1', cat: 'Appointment', text: L('Booked follow-up with Dr. Sami. Omar will take her.', 'تم حجز موعد متابعة مع د. سامي. سيصطحبها عمر.'), important: false }
     ],
@@ -343,6 +344,10 @@ function seed() {
     consent: { given: true, t: at(-30, 12), by: L('Abu Khaled (signed)', 'أبو خالد (توقيع)') },
     notified: {}, split: 'equal', shares: {}, settlements: [], lastTook: 0, pendingVoice: []
   };
+  /* demo: blood pressure creeps up over 10 days, and three check-ins were missed 4 to 6 days ago */
+  [[125, 78], [126, 79], [128, 79], [129, 80], [130, 81], [131, 82], [132, 82], [133, 83], [134, 84]].forEach(([v, v2], i) => Object.assign(fatima.vitals.bp[i + 4], { v, v2 }));
+  fatima.checkins.push({ id: uid(), t: at(-7, 20, 10), by: 'm1', mood: 4, sleep: 7, meals: ['Breakfast', 'Lunch', 'Dinner'], obs: '', unusual: false });
+  [fatima.meds[0], fatima.meds[1], khaled.meds[1]].forEach(m => { m.ping = at(-1, 9); }); // refill reminders already sent
   const today = ymd(now());
   fatima.doses[`${today}|d1|08:00`] = 'taken';
   fatima.doses[`${today}|d2|08:00`] = 'taken';
@@ -374,9 +379,20 @@ const WEARABLES = [L('Apple Watch', 'ساعة أبل'), L('Galaxy Watch', 'سا�
 const CATS = ['General', 'Meals', 'Medication', 'Mood', 'Sleep', 'Visit', 'Health concern', 'Household'];
 const MOODS = [['frown', L('Very low', 'منخفض جداً')], ['annoyed', L('Low', 'منخفض')], ['meh', L('Okay', 'عادي')], ['smile', L('Good', 'جيد')], ['laugh', L('Great', 'ممتاز')]];
 
+/* Refill details of the demo people. Also added to data saved by an earlier build, which has no prescriptions and one order per medicine. */
+const RX_DEMO = { d1: [1, 60], d2: [2, 88], d3: [0, 24], k1: [2, 75], k2: [0, -4] };
+function upgrade(s) {
+  for (const p of Object.values(s.people)) {
+    p.meds.forEach(m => { if (m.rx === undefined) m.rx = RX_DEMO[m.id] ? { left: RX_DEMO[m.id][0], until: at(RX_DEMO[m.id][1], 12) } : null; });
+    if (!Array.isArray(p.orders)) p.orders = Object.entries(p.orders || {}).map(([id, o]) => ({ id: uid(), ph: o.ph, by: o.by, who: 'm2', t: o.t, task: o.task, items: [{ id, n: o.qty }] }));
+    Object.values(p.lives || {}).forEach(l => { if (!l.on) l.on = l.alert ? [l.alert] : []; });
+  }
+  return s;
+}
+
 /* ---------- state ---------- */
 let S;
-try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch { S = seed(); }
+try { S = upgrade(JSON.parse(localStorage.getItem(KEY)) || seed()); } catch { S = upgrade(seed()); }
 S.setupDone = true; // V2: no first-run data wizard
 const UI = { tlf: 'all', vt: 'bp', rec: false, pf: 'All', auth: false, pubLang: 'ar', hl: null, hrec: null, hci: null, eo: null, et: [], ei: 0, ws: 0, wd: null, vres: null };
 function save() {
@@ -390,7 +406,8 @@ const mB = id => ({ en: mem(id).name, ar: mem(id).nameAr || mem(id).name });
 const pName = p => S.lang === 'ar' ? p.nameAr : p.name;
 const pB = p => ({ en: p.name, ar: p.nameAr });
 const me = () => ME[S.role];
-const can = r => R[r] && R[r].roles.includes(S.role[0]);
+/* The elderly sign-in borrows the caregiver role, so the SOS and map pages are closed to it explicitly. */
+const can = r => R[r] && R[r].roles.includes(S.role[0]) && !((r === 'sos' || r === 'map') && S.asElder);
 const isNurse = () => S.role === 'professional';
 const navL = k => (isNurse() && R[k].lp) || R[k].l;
 function log(what, vars) { S.log.unshift({ t: now(), who: me(), role: S.role, what: lt(what, P(), vars) }); S.log = S.log.slice(0, 80); }
@@ -408,17 +425,116 @@ function todayDoses(p) {
   }));
   return out.sort((a, b) => a.t - b.t);
 }
-const daysLeft = m => Math.floor(m.qty / Math.max(1, m.times.length));
+/* V2.6 refill forecast. Pills are counted dose by dose from now, so a dose already given today is never counted twice. */
+const perOf = m => Math.max(1, Math.round(+m.per) || 1);
+const timesOf = m => (m.times.length ? m.times : ['08:00']).slice().sort();
+const hmAt = (day, tm) => { const [h, mi] = tm.split(':').map(Number); return at(day, h || 0, mi || 0); };
+const dayGap = t => Math.round((new Date(t).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / D);
+/* The doctor changed the dose and the new pills are not at home yet: the old strength does not count. */
+const newDose = (p, m) => !!p.rxChange && p.rxChange.med === m.id && !p.rxChange.filled;
+const doseNow = (p, m) => newDose(p, m) ? p.rxChange.newDose : m.dose;
+/* How many doses are left, when the last one is used, the first dose without pills (need), and the days until the last one. */
+function supply(p, m, qty = newDose(p, m) ? 0 : m.qty, per = perOf(m)) {
+  const ts = timesOf(m), n = ts.length, key = `${ymd(now())}|${m.id}|`;
+  const today = ts.filter(tm => !p.doses[key + tm] && now() - hmAt(0, tm) < 2 * H);
+  const when = i => i < today.length ? hmAt(0, today[i]) : hmAt(1 + Math.floor((i - today.length) / n), ts[(i - today.length) % n]);
+  const doses = Math.floor(qty / per), last = doses ? when(doses - 1) : 0;
+  return { doses, last, need: when(doses), days: doses ? dayGap(last) : -1 };
+}
+const daysLeft = (m, p = P()) => Math.max(0, supply(p, m).days);
+/* One dose given, or undone. If the count was already 0, remember that and ask for a recount, instead of going wrong quietly. */
+function usePill(m, undo) {
+  const n = perOf(m);
+  if (undo) { if (m.over) m.over--; else m.qty += n; } else if (m.qty >= n) m.qty -= n; else m.over = (m.over || 0) + 1;
+}
+/* "6 days", "30 pills", "5 min" as {en, ar}, with the right Arabic plural. */
+const N_W = { day: ['day', 'days', 'يوم واحد', 'يومين', 'أيام', 'يوماً'], pill: ['pill', 'pills', 'حبة واحدة', 'حبتين', 'حبات', 'حبة'], min: ['min', 'min', 'دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة'], med: ['medicine', 'medicines', 'دواء واحد', 'دواءين', 'أدوية', 'دواءً'], dose: ['medicine dose', 'medicine doses', 'جرعة واحدة', 'جرعتان', 'جرعات', 'جرعة'], ci: ['daily check-in', 'daily check-ins', 'متابعة يومية', 'متابعتان يوميتان', 'متابعات يومية', 'متابعة يومية'], refill: ['refill', 'refills', 'إعادة صرف واحدة', 'مرتي صرف', 'مرات صرف', 'مرة صرف'] };
+const nB = (n, k) => { const w = N_W[k], r = n % 100; return { en: `${n} ${w[n === 1 ? 0 : 1]}`, ar: n === 1 ? w[2] : n === 2 ? w[3] : `${n} ${r >= 3 && r <= 10 ? w[4] : w[5]}` }; };
+
+/* Who looks after refills, how early to remind them, how much to order and from where. */
+const partnerPh = p => PARTNERS.filter(x => x.type === 'Pharmacy').sort((a, b) => kmTo(homeOf(p).ll, a.ll) - kmTo(homeOf(p).ll, b.ll));
+const phOf = id => PARTNERS.find(x => x.id === id) || PARTNERS[0];
+function refillSet(p) {
+  const fam = famMembers(), ph = partnerPh(p), s = { lead: 7, days: 30, who: 'm2', ...p.refill };
+  if (!fam.some(m => m.id === s.who)) s.who = fam[0].id;
+  s.shop = ph.find(x => x.id === s.ph) || ph[0]; return s;
+}
+const packOf = (m, days) => timesOf(m).length * perOf(m) * days;
+/* There is no pharmacy behind this demo: an order is accepted after 6 seconds and ready after 15. */
+const orderStage = o => now() - o.t < 6e3 ? 0 : now() - o.t < 15e3 ? 1 : 2;
+/* One plan for the refill page, Today and the bell. low = inside the reminder window or a new dose; renew = the doctor has to
+   write a new prescription before the pills run out; stuck = it cannot be ordered at all until then. */
+function refillPlan(p) {
+  const s = refillSet(p), sel = UI.rf && UI.rf.pid === p.id ? UI.rf.on : {}, busy = new Set(p.orders.flatMap(o => o.items.map(i => i.id)));
+  const rows = p.meds.map(m => {
+    const r = { m, nw: newDose(p, m), busy: busy.has(m.id), ...supply(p, m) }, x = r.nw ? null : m.rx;
+    r.low = r.nw || r.days <= s.lead; r.stuck = !!x && (x.left <= 0 || x.until < now()); r.renew = r.stuck || (!!x && x.until < r.last);
+    r.on = !r.busy && !r.stuck && (sel[m.id] ?? r.low); return r;
+  }).sort((a, b) => a.need - b.need);
+  return { s, rows, need: rows.filter(r => r.low && !r.busy), pick: rows.filter(r => r.on), orders: p.orders };
+}
+const outTxt = r => r.nw ? tr('New dose, none at home yet') : r.days < 0 ? tr('None left') : r.days === 0 ? tr('Runs out today') : r.days === 1 ? tr('Runs out tomorrow') : tr('Runs out in {d}', { d: nB(r.days, 'day') });
+const visitFor = (p, m) => p.appts.filter(a => !a.past && a.t > now() && txl(a.doctor, 'en') === txl(m.by, 'en')).sort((a, b) => a.t - b.t)[0];
+/* What Today and the bell say: one line per job, not one per medicine. */
+function refillNews(p) {
+  const pl = refillPlan(p), out = [], nm = l => jn(l.map(r => r.m.name)), need = pl.need.filter(r => !r.stuck);
+  const rx = pl.rows.filter(r => r.renew && !rxAsked(p, r.m) && (r.low && !r.busy || (visitFor(p, r.m) || { t: Infinity }).t < now() + 2 * D));
+  if (pl.orders.some(o => orderStage(o) > 1)) out.push(tr('Refill ready to collect'));
+  if (need.length) out.push(tr('Refill needed: {meds}', { meds: nm(need) }));
+  if (rx.length) out.push(tr('New prescription needed: {meds}', { meds: nm(rx) }));
+  return out;
+}
+/* The reminder goes to one person, once per medicine and supply. A refill that is ready is announced once. */
+function refillPing(p) {
+  const pl = refillPlan(p), due = pl.need.filter(r => !r.m.ping); let n = 0;
+  pl.rows.forEach(r => { if (!r.low && r.m.ping) { r.m.ping = 0; n++; } });
+  if (due.length) { n++; due.forEach(r => { r.m.ping = now(); }); addTL(p, { src: 'system', cat: 'Medication', text: bi('Refill reminder sent to {name}: {meds}.', { name: mB(pl.s.who), meds: jn(due.map(r => r.m.name)) }) }); }
+  p.orders.filter(o => !o.rdy && orderStage(o) > 1).forEach(o => { n++; o.rdy = now(); addTL(p, { src: 'system', cat: 'Medication', text: bi('Refill ready at {ph}. {name} picks it up.', { ph: phOf(o.ph).name, name: mB(o.who) }) }); });
+  return n;
+}
 const outOfRange = (p, type, r) => type === 'bp'
   ? r.v > p.th.sys[1] || r.v < p.th.sys[0] || r.v2 > p.th.dia[1] || r.v2 < p.th.dia[0]
   : type === 'sugar' ? r.v > p.th.sugar[1] || r.v < p.th.sugar[0] : false;
 const lastCheckin = p => p.checkins.slice().sort((a, b) => b.t - a.t)[0];
 const checkedInToday = p => p.checkins.some(c => ymd(c.t) === ymd(now()));
 
+/* V2.6: slow changes that no single reading would show. Always worded as "worth checking", never a diagnosis.
+   Rising = over the last 10 days, at least 6 readings, a steady climb, and a real difference between start and end.
+   Weight = 2 kg up or down in the same time. Missed check-ins and missed doses = 3 or more in 7 days. */
+const RISE = { bp: 8, sugar: 25 };
+const TREND_GO = { ci: ['checkin', 'See the check-ins'], dose: ['meds', 'See the medicines'], vit: ['vitals', 'See the readings'] };
+const trendGo = x => TREND_GO[x.tk] || TREND_GO.vit;
+function trends(p) {
+  const out = [], mean3 = (a, k) => avg(a.map(r => r[k])), last10 = t => p.vitals[t].filter(x => x.t > now() - 10 * D).sort((a, b) => a.t - b.t), span = r => nB(Math.round((now() - r[0].t) / D), 'day');
+  for (const t of ['bp', 'sugar']) {
+    const r = last10(t); if (r.length < 6 || r.at(-1).t - r[0].t < 7 * D) continue;
+    const mx = avg(r.map(x => x.t)), my = avg(r.map(x => x.v)), sxy = r.reduce((n, x) => n + (x.t - mx) * (x.v - my), 0), sxx = r.reduce((n, x) => n + (x.t - mx) ** 2, 0), syy = r.reduce((n, x) => n + (x.v - my) ** 2, 0);
+    const a = r.slice(0, 3), b = r.slice(-3), val = z => Math.round(mean3(z, 'v')) + (t === 'bp' ? '/' + Math.round(mean3(z, 'v2')) : '');
+    if (syy && sxy / Math.sqrt(sxx * syy) >= .7 && mean3(b, 'v') - mean3(a, 'v') >= RISE[t]) out.push({ k: t, cat: 'Vitals', text: bi(t === 'bp' ? 'Blood pressure has been rising over the last {d}, from about {a} to about {b}' : 'Blood sugar has been rising over the last {d}, from about {a} to about {b}', { d: span(r), a: val(a), b: val(b) }) });
+  }
+  const w = last10('weight');
+  if (w.length >= 4 && w.at(-1).t - w[0].t >= 5 * D) {
+    const n = Math.min(3, w.length >> 1), diff = mean3(w.slice(-n), 'v') - mean3(w.slice(0, n), 'v');
+    if (Math.abs(diff) >= 2) out.push({ k: 'weight', cat: 'Vitals', text: bi(diff > 0 ? 'Weight is up by about {n} kg over the last {d}' : 'Weight is down by about {n} kg over the last {d}', { n: Math.abs(diff).toFixed(1), d: span(w) }) });
+  }
+  const first = Math.min(...p.checkins.map(c => c.t)); let miss = 0;
+  for (let i = 1; i <= 7; i++) if (at(-i, 23, 59) > first && !p.checkins.some(c => ymd(c.t) === ymd(at(-i, 12)))) miss++;
+  if (miss >= 3) out.push({ k: 'ci', cat: 'Check-in', text: bi('{d} were missed in the last 7 days', { d: nB(miss, 'ci') }) });
+  const week = Array.from({ length: 7 }, (_, i) => ymd(at(-i, 12))), gone = Object.keys(p.notified).filter(k => k.includes('|') && week.includes(k.split('|')[0]) && p.doses[k] !== 'taken');
+  if (gone.length >= 3 && new Set(gone.map(k => k.split('|')[0])).size > 1) out.push({ k: 'dose', cat: 'Medication', text: bi('{d} were missed in the last 7 days', { d: nB(gone.length, 'dose') }) });
+  return out;
+}
+const docOf = p => (p.meds.find(m => m.by && m.by.en) || {}).by || B('the doctor');
+/* One flag per kind per week, to the family and the doctor. */
+function trendFlags(p) {
+  const f = p.flags || (p.flags = {}); let n = 0;
+  trends(p).filter(x => !f[x.k] || now() - f[x.k] > 7 * D).forEach(x => { n++; f[x.k] = now(); addTL(p, { src: 'system', cat: x.cat, important: true, trend: x.text, tk: x.k, text: bi('Worth checking: {what}. This is not a diagnosis. Sent to the family and {doc}.', { what: x.text, doc: docOf(p) }) }); });
+  return n;
+}
 function escalations() {
   let changed = false;
   for (const id in S.people) {
-    const p = S.people[id];
+    const p = S.people[id]; if (trendFlags(p) + refillPing(p)) changed = true;
     todayDoses(p).forEach(d => {
       if (d.st === 'missed' && !p.notified[d.key]) {
         p.notified[d.key] = 1; changed = true;
@@ -809,6 +925,65 @@ const HL = { tl: {
   '{med} given ✓': 'Naibigay ang {med} ✓', 'Check-in saved ✓': 'Naitala na ✓', 'Cancel': 'Kanselahin', 'Back': 'Bumalik'
 } };
 
+/* V2.6: SOS page, nearby care map, live location, refill forecast, trend flags */
+Object.assign(AR, {
+  'SOS': 'نداء استغاثة', 'Viewed SOS page': 'اطّلع على صفحة الاستغاثة',
+  'Map': 'الخريطة', 'Show on the map': 'العرض على الخريطة', 'Hospitals': 'مستشفيات', 'Nearby care map': 'خريطة الرعاية القريبة', 'Pharmacies': 'صيدليات',
+  'Medical supplies': 'مستلزمات طبية', 'Optician': 'بصريات', '{n} km': '{n} كم',
+  'A doctor or paramedic who scans this sees the emergency card, with vitals and trends.': 'الطبيب أو المسعف الذي يمسح الرمز يرى بطاقة الطوارئ مع المؤشرات الحيوية واتجاهاتها.',
+  'A doctor or paramedic who scans this sees the emergency card, without vitals.': 'الطبيب أو المسعف الذي يمسح الرمز يرى بطاقة الطوارئ دون المؤشرات الحيوية.', 'Pressed SOS': 'تم إطلاق نداء استغاثة',
+  'Preview what they see': 'معاينة ما يرونه', 'Vitals and trends': 'المؤشرات الحيوية واتجاهاتها',
+  'Anyone with the QR code can see what is switched on. Always private: full history, documents, check-ins and voice notes. Every view is logged.': 'كل من لديه الرمز يرى المعلومات المفعّلة. خاص دائماً: السجل الكامل والمستندات والمتابعات والملاحظات الصوتية. يُسجَّل كل اطلاع.',
+  'Alert the family': 'تنبيه العائلة', 'SOS from {name}. Calling the family now.': 'نداء استغاثة من {name}. نتصل بالعائلة الآن.',
+  'Average, last 7 days': 'المتوسط، آخر 7 أيام', '7 days before': 'الأيام السبعة السابقة', 'Red lines: alert limit {a}/{b}': 'الخطوط الحمراء: حد التنبيه {a}/{b}', 'Green band: target {a} to {b}': 'النطاق الأخضر: المستهدف من {a} إلى {b}',
+  'Heart rate': 'نبض القلب', 'Home readings entered by the family, helper or nurse. Not a diagnosis.': 'قراءات منزلية أدخلتها العائلة أو العاملة أو الممرضة. ليست تشخيصاً.',
+  'SOS and emergency QR': 'الاستغاثة ورمز الطوارئ', 'Alert the family, or show the QR card': 'نبّه العائلة أو اعرض بطاقة الرمز', 'Call 911 or alert the whole family.': 'اتصال بالرقم 911 أو تنبيه كل العائلة.',
+  'Nearby care': 'الرعاية القريبة', 'Hospital': 'مستشفى', 'Medical center': 'مركز طبي', 'Partner shop': 'متجر شريك', 'Loading the map…': 'جارٍ تحميل الخريطة…', 'Nearest places': 'أقرب الأماكن', 'Directions': 'الاتجاهات',
+  'This demo only has places in Jordan.': 'يحتوي هذا العرض على أماكن في الأردن فقط.',
+  'This device cannot show the map picture. The list still works.': 'لا يستطيع هذا الجهاز عرض صورة الخريطة. القائمة تعمل دائماً.',
+  'The map picture needs an internet connection. The list still works.': 'تحتاج صورة الخريطة إلى اتصال بالإنترنت. القائمة تعمل دائماً.',
+  'Tap the map where you are': 'اضغط على مكانك في الخريطة', 'This browser is blocking your location. You can allow it in the browser settings.': 'هذا المتصفح يمنع تحديد موقعك. يمكن السماح به من إعدادات المتصفح.', 'Your location could not be found.': 'تعذّر تحديد موقعك.', 'You are here': 'أنت هنا', "{name}'s home": 'منزل {name}',
+  'Live location': 'الموقع المباشر', 'You': 'أنت', 'Stop sharing': 'إيقاف المشاركة', 'Call {name}': 'الاتصال بـ{name}', 'See on map': 'عرض على الخريطة',
+  'You are sharing your live location': 'أنت تشارك موقعك المباشر', '{name} has arrived': 'تم وصول {name}',
+  'Share my live location with the family until this is resolved': 'مشاركة موقعي المباشر مع العائلة حتى يُحل الأمر', 'Started sharing live location': 'بدأت مشاركة الموقع المباشر', 'Stopped sharing live location': 'توقفت مشاركة الموقع المباشر',
+  'Runs out today': 'ينفد اليوم', 'Runs out tomorrow': 'ينفد غداً', '{n} left · {d} a day': 'متبقي {n} · {d} يومياً', 'We got it': 'استلمناه', 'Cancel order': 'إلغاء الطلب', 'Refill now': 'إعادة الصرف الآن',
+  'Pill count updated': 'تم تحديث عدد الحبوب', 'Order cancelled': 'تم إلغاء الطلب', 'See the refill': 'عرض إعادة الصرف',
+  'Worth checking: {what}': 'يستحق المتابعة: {what}', 'Worth checking: {what}. This is not a diagnosis. Sent to the family and {doc}.': 'يستحق المتابعة: {what}. هذا ليس تشخيصاً. أُرسل إلى العائلة و{doc}.', 'the doctor': 'الطبيب'
+});
+/* V2.6: refills and trend checks */
+Object.assign(AR, {
+  '{n} to refill': 'إعادة صرف {n}', 'Refill today': 'إعادة الصرف اليوم', '{med} needs a new prescription first': '{med}: يلزم وصفة جديدة أولاً', '{name} looks after refills': 'متابعة إعادة الصرف: {name}', 'The family orders refills': 'العائلة تطلب إعادة الصرف',
+  'Ready to collect': 'جاهز للاستلام', 'Refill on its way': 'الطلب قيد التجهيز', '{name} picks it up': 'الاستلام على {name}', 'Nothing to refill': 'لا حاجة لإعادة الصرف الآن', 'Next: {med}, around {date}': 'التالي: {med}، حوالي {date}',
+  'Ordered by {name} {when}': 'بطلب من {name} · {when}', 'Sent': 'أُرسل', 'Accepted': 'قُبل', 'Ready': 'جاهز', 'Collected': 'استُلم', '{km} from home · {name} picks it up': '{km} من المنزل · الاستلام على {name}', '{km} from home': '{km} من المنزل',
+  'Refill early': 'إعادة صرف مبكرة', 'New dose from {doc}': 'جرعة جديدة من {doc}', 'What to order': 'الأدوية المطلوبة', 'Add another medicine': 'إضافة دواء آخر', 'Enough for {d}. The pharmacy may ask to see the prescription.': 'يكفي {d}. قد تطلب الصيدلية رؤية الوصفة.',
+  'New prescription needed': 'يلزم وصفة جديدة', 'This order uses the last refill': 'هذا الطلب يستهلك آخر مرة صرف في الوصفة', 'No refills left': 'لم تبقَ مرات صرف في الوصفة', 'Prescription ended {date}': 'انتهت الوصفة {date}', 'Prescription ends {date}': 'تنتهي الوصفة {date}', 'We have it': 'حصلنا عليها',
+  'No visit with {doc} is booked yet.': 'لا يوجد موعد محجوز مع {doc} بعد.', 'Next visit with {doc}: {date}.': 'الموعد القادم مع {doc}: {date}.', 'The next visit with {doc} is {date}, after the pills run out.': 'الموعد القادم مع {doc} هو {date}، أي بعد نفاد الحبوب.', 'It is on the list for this visit.': 'أُضيف إلى قائمة هذا الموعد.', 'A task was added to ask the doctor.': 'أُضيفت مهمة لسؤال الطبيب.', 'Ask at this visit': 'نسأل في هذا الموعد', 'Add a task to ask the doctor': 'إضافة مهمة لسؤال الطبيب',
+  'When each medicine runs out': 'متى ينفد كل دواء', 'Tap a medicine to correct the count.': 'اضغط على الدواء لتصحيح العدد.', 'On its way': 'قيد التجهيز', 'Order now': 'يُطلب الآن', '{n} left are the old dose': 'متبقي {n} من الجرعة القديمة', 'Please count again: a dose was marked with no pills left.': 'يرجى إعادة العد: سُجّلت جرعة دون وجود حبوب متبقية.',
+  'Reminder {d} before a medicine runs out': 'تذكير قبل نفاد الدواء بـ{d}', 'The forecast counts the doses marked as given. Pharmacy orders and prescriptions are simulated in this demo.': 'يعتمد التوقّع على الجرعات المسجّلة. طلبات الصيدلية والوصفات محاكاة في هذا العرض.',
+  'Refill ready to collect': 'الدواء جاهز للاستلام', 'new dose': 'جرعة جديدة', 'New dose, none at home yet': 'جرعة جديدة، غير متوفرة في المنزل بعد', 'None left': 'نفد', 'Runs out in {d}': 'ينفد خلال {d}',
+  'Refill needed: {meds}': 'يلزم إعادة صرف: {meds}', 'New prescription needed: {meds}': 'يلزم وصفة جديدة: {meds}', 'Refill reminder sent to {name}: {meds}.': 'أُرسل تذكير بإعادة الصرف إلى {name}: {meds}.', 'Refill ready at {ph}. {name} picks it up.': 'الطلب جاهز في {ph}. الاستلام على {name}.',
+  'How many pills of the new dose are at home?': 'كم حبة من الجرعة الجديدة في المنزل؟', 'How many pills are left?': 'كم حبة متبقية؟', 'Pills each time': 'عدد الحبوب في كل مرة', 'Needs a prescription': 'يحتاج إلى وصفة', 'Refills left on it': 'مرات الصرف المتبقية', 'Valid until': 'سارية حتى', 'One less': 'إنقاص واحد', 'One more': 'زيادة واحد',
+  'Check what came. The forecast starts again from here.': 'يرجى مراجعة ما وصل. يبدأ التوقّع من جديد من هنا.', 'Put 0 for a medicine that did not come. It goes back on the list.': 'يُكتب 0 للدواء الذي لم يصل، فيعود إلى القائمة.', 'Pills of the old dose are no longer counted. Ask the pharmacist what to do with them.': 'لم تعد حبوب الجرعة القديمة محسوبة. يُرجى سؤال الصيدلي عمّا يجب فعله بها.', 'What did it cost? (optional)': 'كم كانت التكلفة؟ (اختياري)', 'It is added to the shared costs.': 'تُضاف إلى التكاليف المشتركة.', 'Update the count': 'تحديث العدد', 'Nothing came, so the count stays the same': 'لم يصل شيء، لذلك بقي العدد كما هو',
+  'Refill settings': 'إعدادات إعادة الصرف', 'Who looks after refills?': 'من يتابع إعادة الصرف؟', 'Remind them before a medicine runs out': 'التذكير قبل نفاد الدواء بـ', 'Order enough for': 'كمية تكفي', 'Partner pharmacy': 'الصيدلية الشريكة',
+  'Refill ordered from {ph}: {meds}. {name} picks it up.': 'طُلبت إعادة الصرف من {ph}: {meds}. الاستلام على {name}.', 'Pick up the refill: {meds}': 'استلام الأدوية: {meds}', 'Refill sent to {ph}': 'أُرسل الطلب إلى {ph}', '{name} cancelled the refill: {meds}.': 'أُلغي طلب إعادة الصرف: {meds} (بواسطة {name}).', 'Refill collected: {meds}.': 'تم استلام الأدوية: {meds}.', 'Pharmacy: {meds}': 'الصيدلية: {meds}', '{name} counted the pills: {med}, {n} left.': 'تم عدّ الحبوب ({name}): {med}، المتبقي {n}.',
+  'Ask for a new prescription: {meds}.': 'طلب وصفة جديدة: {meds}.', 'Ask {doc} for a new prescription: {meds}': 'طلب وصفة جديدة من {doc}: {meds}', 'Added to the visit on {date}': 'أُضيف إلى موعد {date}', 'Task added for {name}': 'أُضيفت مهمة إلى {name}',
+  'Blood pressure has been rising over the last {d}, from about {a} to about {b}': 'ضغط الدم في ارتفاع خلال آخر {d}، من حوالي {a} إلى حوالي {b}', 'Blood sugar has been rising over the last {d}, from about {a} to about {b}': 'سكر الدم في ارتفاع خلال آخر {d}، من حوالي {a} إلى حوالي {b}', 'Weight is up by about {n} kg over the last {d}': 'زاد الوزن حوالي {n} كغ خلال آخر {d}', 'Weight is down by about {n} kg over the last {d}': 'نقص الوزن حوالي {n} كغ خلال آخر {d}', '{d} were missed in the last 7 days': 'فاتت {d} في آخر 7 أيام'
+});
+/* V2.6: map and live location */
+Object.assign(AR, {
+  'Centers': 'مراكز', 'Partners': 'شركاء', 'Near home': 'قرب المنزل', 'Near me': 'قربي', 'Finding you…': 'جارٍ تحديد موقعك…', 'Near you': 'قرب موقعك', 'Near you (approximate)': 'قرب موقعك (تقريبي)', 'Near the point you chose': 'قرب النقطة المحددة',
+  'Show places': 'عرض الأماكن', 'Find a place': 'البحث عن مكان', 'Name of a hospital, center or pharmacy': 'اسم مستشفى أو مركز أو صيدلية', 'No place with that name in this demo.': 'لا يوجد مكان بهذا الاسم في هذا العرض.', 'Nearest with an emergency department': 'الأقرب مع قسم طوارئ', 'Nearest open 24 hours': 'الأقرب المفتوح 24 ساعة', 'Zoom in': 'تكبير', 'Zoom out': 'تصغير',
+  'Emergency department': 'قسم طوارئ', 'Open 24 hours': 'مفتوح 24 ساعة', 'Eye hospital': 'مستشفى عيون', 'Eye clinic': 'عيادة عيون', 'Maternity hospital': 'مستشفى ولادة', 'Maternity clinic': 'عيادة ولادة', 'Cancer hospital': 'مستشفى سرطان', 'Cancer center': 'مركز سرطان', 'Kidney hospital': 'مستشفى كلى', 'Kidney clinic': 'عيادة كلى',
+  'Call': 'اتصال', 'Phone, hours': 'الهاتف والدوام', 'Distances are in a straight line. Call ahead, because opening hours can change.': 'المسافات بخط مستقيم. يُفضّل الاتصال قبل الذهاب، فقد تتغير ساعات الدوام.', 'Places: © OpenStreetMap contributors. Partner shops are samples.': 'الأماكن: © المساهمون في OpenStreetMap. المتاجر الشريكة أمثلة.',
+  'Showing places near home': 'نعرض الأماكن القريبة من المنزل', 'Your location only works on a secure (https) address.': 'تحديد الموقع يعمل فقط على عنوان آمن (https).', 'The browser is waiting for permission to use your location.': 'المتصفح ينتظر الإذن لاستخدام موقعك.', 'The browser only knows roughly where you are.': 'المتصفح يعرف موقعك بشكل تقريبي فقط.',
+  'About {d} · {km}': 'حوالي {d} · {km}', 'Arrived at {time}': 'تم الوصول {time}', "{name} arrived at {parent}'s home.": 'تم وصول {name} إلى منزل {parent}.', '{name} is at home · Simulated': '{name} في المنزل · محاكاة',
+});
+/* V2.6: trend alerts, notification settings and the public card */
+Object.assign(AR, {
+  'See the readings': 'عرض القراءات', 'See the check-ins': 'عرض المتابعات', 'See the medicines': 'عرض الأدوية', 'Will ask at the next visit': 'سنسأل في الموعد القادم', 'Slow changes worth checking': 'تغيّرات بطيئة تستحق المتابعة', 'Medicine running low': 'دواء على وشك النفاد',
+  'Missed medicine, vitals out of range, missed check-ins, slow changes and medicines running low. Other updates wait for the daily summary.': 'الأدوية الفائتة والمؤشرات خارج النطاق والمتابعات الفائتة والتغيّرات البطيئة والأدوية التي توشك على النفاد. التحديثات الأخرى تنتظر الملخص اليومي.',
+  'Worth checking': 'يستحق المتابعة', 'Prescriptions to renew': 'وصفات تحتاج إلى تجديد'
+});
 /* ---------- shared v3 helpers ---------- */
 const famMembers = () => S.members.filter(m => ['caregiver', 'family'].includes(m.role));
 const isUnhandled = x => x.important && !x.handled;
@@ -821,6 +996,7 @@ const wrapT = html => `<div class="tblwrap">${html}</div>`;
 /* One model for "open items" — used by the Today summary, the Needs attention list/badge and the bell.
    tier 0 = crisis vitals / urgent help, 1 = missed dose & out-of-range, 2 = other alerts, 3 = missed check-in, 4 = prescription change & translations */
 function alertTier(x) {
+  if (x.trend) return 2;
   if (x.urgent || x.cat === 'Help request') return 0;
   if (x.vit) return x.vit.lvl === 'bad' ? 0 : 1;
   if (x.cat === 'Vitals' || x.dose || x.cat === 'Medication') return 1;
@@ -828,6 +1004,7 @@ function alertTier(x) {
   return 2;
 }
 function alertHead(x, p) {
+  if (x.trend) return tr('Worth checking: {what}', { what: x.trend });
   if (x.vit) {
     const v = x.vit, u = tr(v.type === 'bp' ? 'mmHg' : 'mg/dL');
     const k = v.type === 'bp' ? (v.lvl === 'bad' ? (v.low ? 'Blood pressure very low ({v})' : 'Blood pressure very high ({v})') : (v.low ? 'Blood pressure below range ({v})' : 'Blood pressure above range ({v})'))
@@ -845,6 +1022,7 @@ function openItems(p) {
   if (p.rxChange && !p.rxChange.ack.includes(me()) && S.role !== 'professional') out.push({ kind: 'rx', tier: 4, handled: false, t: 0, head: tr('Prescription change to confirm') });
   const [h, m] = p.ciTime.split(':').map(Number);
   if (!isNurse() && !checkedInToday(p) && now() > at(0, h, m) && !out.some(i => i.kind === 'alert' && i.x.ciMiss)) out.push({ kind: 'ci', tier: 3, handled: false, t: at(0, h, m), head: tr('Check-in due at {time}', { time: p.ciTime }) });
+  if (can('family')) refillNews(p).forEach(head => out.push({ kind: 'refill', tier: 4, handled: false, t: 0, head }));
   return out.sort((a, b) => a.tier - b.tier || a.handled - b.handled || b.t - a.t);
 }
 const needsYou = p => openItems(p).filter(i => !i.handled);
@@ -867,7 +1045,7 @@ const sevBadge = (p, type, r) => { const s = sev(p, type, r); return badge(tr(se
 
 /* Outcomes for "I'm handling it" (stable keys, labels via tr) */
 const OUTS = { Medication: ['late', 'skipped', 'other'], Vitals: ['remeasured', 'doctor', 'other'], _: ['called', 'visiting', 'other'] };
-const OUTL = { late: 'Dose taken late', skipped: 'Skipped — told doctor', remeasured: 'Re-measured, normal now', doctor: 'Called doctor', called: 'Called her', calledm: 'Called him', visiting: 'Visiting now', other: 'Other' };
+const OUTL = { late: 'Dose taken late', skipped: 'Skipped — told doctor', remeasured: 'Re-measured, normal now', doctor: 'Called doctor', called: 'Called her', calledm: 'Called him', visiting: 'Visiting now', visit: 'Will ask at the next visit', other: 'Other' };
 const outKey = (k, p) => k === 'called' && p && p.g === 'm' ? 'calledm' : k;
 const outLabel = (k, p) => tr(OUTL[outKey(k, p)] || k);
 
@@ -895,7 +1073,7 @@ function vDash() {
   const p = P(), ci = lastCheckin(p), doses = todayDoses(p), next = p.appts.filter(a => !a.past && a.t > now()).sort((a, b) => a.t - b.t)[0];
   const taken = doses.filter(d => d.st === 'taken').length, missed = doses.filter(d => d.st === 'missed').length;
   const bp = p.vitals.bp.at(-1), sg = p.vitals.sugar.at(-1);
-  const refill = p.meds.slice().sort((x, y) => daysLeft(x) - daysLeft(y))[0];
+  const refill = p.meds.slice().sort((x, y) => daysLeft(x, p) - daysLeft(y, p))[0], strip = refillStrip(p);
   const items = openItems(p), need = items.filter(i => !i.handled), busy = items.filter(i => i.handled);
   const lvl = !need.length ? 'ok' : need[0].tier <= 1 ? 'bad' : 'warn';
   const n = need.length;
@@ -913,12 +1091,12 @@ function vDash() {
       <div class="bn-big">${esc(tr('{a} of {b}', { a: taken, b: doses.length }))}</div><p class="bn-cap">${tr('doses taken')}</p>
       <div class="bn-dots" aria-hidden="true">${dots}</div>
       ${missed ? `<span class="bn-chip bad">${esc(tr('{n} missed', { n: missed }))}</span>` : `<span class="bn-chip ok">${ic('circle-check')} ${tr('On track')}</span>`}
-      ${refill && daysLeft(refill) <= 7 ? `<p class="bn-cap b">${esc(tr('Refill {med} by {date}', { med: tx(refill.name), date: fD(now() + daysLeft(refill) * D) }))}</p>` : ''}</a>
+      ${refill && !can('family') && daysLeft(refill) <= 7 ? `<p class="bn-cap b">${esc(tr('Refill {med} by {date}', { med: tx(refill.name), date: fD(at(daysLeft(refill), 12)) }))}</p>` : ''}</a>
     <a class="bn-c t-vit" href="#/health/vitals"><p class="bn-ch"><span class="bn-ci">${ic('heart-pulse')}</span>${tr('Vitals')}</p>
       <div class="bn-big sm">${bp.v}/${bp.v2}</div><p class="bn-cap">${esc(vitalsLine.t)}</p></a>
     <a class="bn-c t-well" href="#/health/checkin"><p class="bn-ch"><span class="bn-ci">${ic('smile')}</span>${tr('Wellbeing')}</p>
       ${mood ? `<div class="bn-big sm">${et(mood[1])}</div><p class="bn-cap">${ci.sleep != null ? esc(tr('{h} h sleep · {n}/3 meals', { h: ci.sleep, n: ci.meals.length })) : esc(tr('{n}/3 meals', { n: ci.meals.length }))}</p>`
-        : `<div class="bn-big sm">${tr('Check-in due')}</div><p class="bn-cap">${isNurse() ? esc(p.ciTime) : esc(tr('{time} · {name}', { time: p.ciTime, name: mName(p.ciBy) }))}</p>`}</a></div>`;
+        : `<div class="bn-big sm">${tr('Check-in due')}</div><p class="bn-cap">${isNurse() ? esc(p.ciTime) : esc(tr('{time} · {name}', { time: p.ciTime, name: mName(p.ciBy) }))}</p>`}</a></div>${strip}`;
   const openT = p.tasks.filter(t => !t.done).sort((x, y) => x.due - y.due);
   const people = [...new Set(openT.map(t => t.who).filter(Boolean))].slice(0, 3);
   const dt = next ? new Date(next.t) : null;
@@ -930,7 +1108,7 @@ function vDash() {
   const recent = p.timeline.filter(x => !x.important).sort((a, b) => b.t - a.t)[0];
   const latest = recent ? `<div class="bn-latest"><a class="bn-last" href="#/timeline"><div class="av lg" aria-hidden="true">${recent.who ? esc(ini(mName(recent.who))) : ic('bell')}</div><div><p class="bn-cap b">${recent.who ? esc(mName(recent.who)) : tr('Ma3kom')} · ${rel(recent.t)}</p><p class="clamp">${et(recent.text)}</p></div></a></div><a class="bn-more" href="#/timeline">${tr('See all activity')} ${ic(S.lang === 'ar' ? 'arrow-left' : 'arrow-right')}</a>` : '';
   const roles = ''; // V2.6: "Who is this app for?" section removed
-  return `<div class="bn"><p class="bn-sec"><span>${tr('Right now')}</span></p>${hero}
+  return `<div class="bn">${liveBanner(p)}<p class="bn-sec"><span>${tr('Right now')}</span></p>${hero}
     <p class="bn-sec"><span>${tr("Today's care")}</span></p>${care}
     ${isNurse() ? nurseToday(p, next) : `<p class="bn-sec"><span>${tr('Family and plans')}</span></p>${plans}
     <p class="bn-sec"><span>${tr('Latest')}</span></p>${latest}`}${roles}</div>`;
@@ -972,9 +1150,9 @@ function postSheet() {
 }
 /* Health: one page, three sub-tabs */
 function vHealth(sub) {
-  sub = ['checkin', 'vitals', 'meds'].includes(sub) ? sub : 'vitals';
-  return `${segTabs('health', sub, [['vitals', 'Vitals', 'heart-pulse'], ['meds', 'Medicines', 'pill'], ['checkin', 'Check-in', 'clipboard-check']])}
-  ${sub === 'checkin' ? hCheckin() : sub === 'vitals' ? hVitals() : vMeds()}`;
+  sub = ['checkin', 'vitals', 'meds', 'refills'].includes(sub) ? sub : 'vitals';
+  return `${segTabs('health', sub === 'refills' ? 'meds' : sub, [['vitals', 'Vitals', 'heart-pulse'], ['meds', 'Medicines', 'pill'], ['checkin', 'Check-in', 'clipboard-check']])}
+  ${sub === 'checkin' ? hCheckin() : sub === 'vitals' ? hVitals() : sub === 'refills' ? vRefills() : vMeds()}`;
 }
 function ciSummary(ci) {
   const vars = { name: mName(ci.by), time: fT(ci.t), mood: tx(MOODS[ci.mood - 1][1]), h: ci.sleep, n: ci.meals.length };
@@ -1324,6 +1502,120 @@ function mdCard(p, d) {
     : `<button class="mdc-b ${st === 'missed' ? 'late' : ''}" data-act="dose" data-k="${d.key}" data-v="taken">${ic('check')} ${tr(st === 'missed' ? 'Mark given late' : 'Mark as given')}</button>${st !== 'missed' ? `<button class="mdc-m" data-act="dose" data-k="${d.key}" data-v="missed">${tr('Mark missed')}</button>` : ''}`;
   return `<article class="mdc ${st}"><div class="mdc-h"><span class="mdc-i">${ic('pill')}</span><span class="mdc-t"><strong>${et(d.m.name)}</strong><small>${et(d.m.dose)}</small></span>${badgeH}</div>${act}</article>`;
 }
+/* ---------- V2.6: refills (#/health/refills) ----------
+   What to order now, the order on its way, when each medicine runs out, and which prescriptions the doctor has to renew. */
+const sheetTop = t => `<div class="sh-h"><h2>${t}</h2><button type="button" class="ibtn" data-act="closeSheet" aria-label="${esc(tr('Close'))}">${ic('x')}</button></div>`;
+const stepIn = (id, name, v, max = 999, min = 0) => `<span class="stp"><button type="button" class="cw-pm" data-act="stp" data-id="${id}" data-k="-1" aria-label="${esc(tr('One less'))}">${ic('minus')}</button><input id="${id}" name="${name}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}" required><button type="button" class="cw-pm pl" data-act="stp" data-id="${id}" data-k="1" aria-label="${esc(tr('One more'))}">${ic('plus')}</button></span>`;
+const dVal = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+const chevE = () => ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right', 'chev');
+function medTabs(p, cur) {
+  const n = can('family') ? refillPlan(p).need.length : 0;
+  return `<nav class="seg inner rf-tabs" aria-label="${esc(tr('Medicines'))}">${[['meds', "Today's doses", 0], ['refills', 'Refills', n]].map(([k, l, c]) => `<a href="#/health/${k}" class="${cur === k ? 'on' : ''}" ${cur === k ? 'aria-current="page"' : ''}>${tr(l)}${c ? ` <b class="rf-n" aria-label="${esc(tr('{n} to refill', { n: nB(c, 'med') }))}">${c}</b>` : ''}</a>`).join('')}</nav>`;
+}
+function refillHero(p, pl) {
+  const o = pl.orders[0], first = pl.need[0], stuck = pl.need.find(r => r.stuck), nx = pl.rows.find(r => !r.low && !r.busy), who = mName(pl.s.who);
+  const [cls, t, sub] = first ? ['', first.days < 1 ? tr('Refill today') : tr('Refill by {date}', { date: fD(first.last) }), stuck ? tr('{med} needs a new prescription first', { med: stuck.m.name }) : can('family') ? tr('{name} looks after refills', { name: who }) : tr('The family orders refills')]
+    : o ? ['go', tr(orderStage(o) > 1 ? 'Ready to collect' : 'Refill on its way'), tr('{name} picks it up', { name: mName(o.who) })]
+    : ['done', tr('Nothing to refill'), nx ? tr('Next: {med}, around {date}', { med: nx.m.name, date: fD(Math.max(now(), nx.last - pl.s.lead * D)) }) : ''];
+  return `<section class="mds rfh ${cls}"><p class="mds-k">${tr('Next refill')}</p><div class="mds-r"><strong>${esc(t)}</strong><span class="rfh-i">${ic(first ? 'shopping-bag' : o ? 'package' : 'package-check')}</span></div><p class="mds-c">${esc(sub)}</p></section>`;
+}
+function orderCard(p, o) {
+  const st = orderStage(o), ph = phOf(o.ph);
+  return `<section class="rfc"><div class="rfc-h"><h2>${tr(st > 1 ? 'Ready to collect' : 'Refill on its way')}</h2><small>${esc(tr('Ordered by {name} {when}', { name: mName(o.by), when: rel(o.t) }))}</small></div>
+    <ol class="rfs">${['Sent', 'Accepted', 'Ready', 'Collected'].map((s, i) => `<li class="${i < st ? 'done' : i === st ? 'done now' : ''}" ${i === st ? 'aria-current="step"' : ''}><i>${i <= st ? ic('check') : ''}</i>${tr(s)}</li>`).join('')}</ol>
+    <ul class="rfl">${o.items.map(i => { const m = p.meds.find(x => x.id === i.id); return m ? `<li class="rfl-r"><span class="m-tx"><strong>${et(m.name)}</strong><small>${et(doseNow(p, m))}</small></span><b>${et(nB(i.n, 'pill'))}</b></li>` : ''; }).join('')}</ul>
+    <div class="rfi">${ic('store')}<span class="m-tx"><strong>${et(ph.name)}</strong><small>${esc(tr('{km} from home · {name} picks it up', { km: kmTxt(kmTo(homeOf(p).ll, ph.ll)), name: mName(o.who) }))}</small></span><a class="ibtn" target="_blank" rel="noopener noreferrer" href="${dirURL(ph.ll)}" aria-label="${esc(tr('Directions'))}">${ic('navigation')}</a></div>
+    ${can('family') ? `<button type="button" class="wz-go ${st > 1 ? '' : 'ghost'}" data-act="refillGot" data-id="${o.id}">${ic('package-check')} ${tr('We got it')}</button><button type="button" class="lnk rf-x" data-act="refillNo" data-id="${o.id}">${tr('Cancel order')}</button>` : ''}</section>`;
+}
+function orderForm(p, pl) {
+  const s = pl.s, more = UI.rf && UI.rf.pid === p.id && UI.rf.more, l = pl.rows.filter(r => !r.busy && !r.stuck), a = l.filter(r => r.low || r.on), b = l.filter(r => !r.low && !r.on), any = pl.need.some(r => !r.stuck);
+  if (!l.length || (!any && !more)) return l.length ? `<button type="button" class="wz-out sm" data-act="rfMore">${ic('shopping-bag')} ${tr('Refill early')}</button>` : '';
+  const row = r => `<li><label class="rfl-r"><input type="checkbox" data-chg="rfPick" data-id="${r.m.id}" ${r.on ? 'checked' : ''}><span class="m-tx"><strong>${et(r.m.name)}</strong><small>${et(doseNow(p, r.m))}</small><small class="${r.low ? 'warn-t' : ''}">${esc(r.nw ? tr('New dose from {doc}', { doc: r.m.by }) : outTxt(r))}</small></span><b>${et(nB(packOf(r.m, s.days), 'pill'))}</b></label></li>`;
+  return `<section class="rfc"><h2>${tr('What to order')}</h2><ul class="rfl">${a.map(row).join('')}${more ? b.map(row).join('') : ''}</ul>
+    ${b.length && !more ? `<button type="button" class="lnk rf-x" data-act="rfMore">${tr('Add another medicine')}</button>` : ''}
+    <div class="rfi">${ic('store')}<span class="m-tx"><strong>${et(s.shop.name)}</strong><small>${esc(tr('{km} from home · {name} picks it up', { km: kmTxt(kmTo(homeOf(p).ll, s.shop.ll)), name: mName(s.who) }))}</small></span><button type="button" class="lnk" data-act="rfSet">${tr('Change')}</button></div>
+    <button type="button" class="wz-go" data-act="refill" ${pl.pick.length ? '' : 'disabled'}>${ic('shopping-bag')} ${tr('Refill now')}</button>
+    <p class="small muted">${esc(tr('Enough for {d}. The pharmacy may ask to see the prescription.', { d: nB(s.days, 'day') }))}</p></section>`;
+}
+/* For the doctor visit summary: slow changes, and prescriptions that end before the next supply. */
+function sumFlags(p) {
+  const t = trends(p), rx = refillPlan(p).rows.filter(r => r.renew), li = a => `<ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  return (t.length ? `<h2>${tr('Worth checking')}</h2>${li(t.map(x => tx(x.text)))}` : '') + (rx.length ? `<h2>${tr('Prescriptions to renew')}</h2>${li(rx.map(r => `${tx(r.m.name)} (${tx(doseNow(p, r.m))}): ${r.m.rx.until < now() ? tr('Prescription ended {date}', { date: fD(r.m.rx.until) }) : r.m.rx.left <= 0 ? tr('No refills left') : tr('Prescription ends {date}', { date: fD(r.m.rx.until) })}`))}` : '');
+}
+/* Has someone already planned to ask? Either it is on the list of a coming visit, or it is an open family task. */
+const rxAsked = (p, m) => { const q = m.rx && m.rx.ask; return !q ? '' : q.visit ? (p.appts.some(a => a.id === q.visit && a.t > now()) ? 'visit' : '') : p.tasks.some(t => t.id === q.task && !t.done) ? 'task' : ''; };
+/* One card per doctor, so one visit can settle every prescription that needs renewing. */
+function renewCards(p, pl) {
+  const by = {}, fam = can('family'); pl.rows.filter(r => r.renew).forEach(r => (by[txl(r.m.by, 'en')] || (by[txl(r.m.by, 'en')] = [])).push(r));
+  return Object.values(by).map(l => {
+    const doc = l[0].m.by, v = visitFor(p, l[0].m), ask = l.filter(r => !rxAsked(p, r.m)), ok = v && ask.every(r => r.busy || v.t < r.need);
+    const why = r => r.busy ? tr('This order uses the last refill') : `${r.m.rx.left <= 0 ? tr('No refills left') : r.m.rx.until < now() ? tr('Prescription ended {date}', { date: fD(r.m.rx.until) }) : tr('Prescription ends {date}', { date: fD(r.m.rx.until) })} · ${outTxt(r)}`;
+    return `<section class="rfc rfx"><h2>${ic('file-pen-line')} ${tr('New prescription needed')}</h2><ul class="rfl">${l.map(r => `<li class="rfl-r"><span class="m-tx"><strong>${et(r.m.name)}</strong><small class="${r.low && !r.busy ? 'warn-t' : ''}">${esc(why(r))}</small></span>${fam ? `<button type="button" class="lnk" data-act="pillSheet" data-id="${r.m.id}" data-k="rx">${tr('We have it')}</button>` : ''}</li>`).join('')}</ul>
+      <p class="rfx-v">${ic('calendar-days')} <span>${esc(!v ? tr('No visit with {doc} is booked yet.', { doc }) : tr(ok || !ask.length ? 'Next visit with {doc}: {date}.' : 'The next visit with {doc} is {date}, after the pills run out.', { doc, date: fD(v.t) }))}</span></p>
+      ${!ask.length ? `<p class="rfx-ok">${ic('circle-check')} <span>${esc(rxAsked(p, l[0].m) === 'visit' ? tr('It is on the list for this visit.') : tr('A task was added to ask the doctor.'))}</span></p>` : fam ? `<button type="button" class="wz-out sm" data-act="rxAsk" data-k="${ask.map(r => r.m.id).join(',')}">${ic(ok ? 'clipboard-plus' : 'list-checks')} ${tr(ok ? 'Ask at this visit' : 'Add a task to ask the doctor')}</button>` : ''}</section>`;
+  }).join('');
+}
+const refillTop = (p, pl) => { const fam = can('family'); return refillHero(p, pl) + pl.orders.map(o => orderCard(p, o)).join('') + (fam ? orderForm(p, pl) : '') + renewCards(p, pl); };
+/* One bar per medicine on the same six-week scale. Every bar also has its date and count in words. */
+const RF_WK = 6;
+function refillChart(p, pl) {
+  const max = RF_WK * 7, x = [0, 2, 4, 6].map(w => `<span style="inset-inline-start:${w / RF_WK * 100}%">${w ? esc(new Date(at(w * 7, 12)).toLocaleDateString(loc(), { day: 'numeric', month: 'short' })) : tr('Today')}</span>`).join('');
+  return `<section class="rfc"><div class="rfc-h"><h2>${tr('When each medicine runs out')}</h2><small>${tr('Tap a medicine to correct the count.')}</small></div>
+    <div class="rfg">${pl.rows.map(r => {
+      const m = r.m, w = Math.min(100, Math.max(0, r.days + 1) / max * 100), n = timesOf(m).length * perOf(m);
+      return `<button type="button" class="rfg-r ${r.low ? 'low' : ''}" data-act="pillSheet" data-id="${m.id}"><span class="rfg-t"><strong>${et(m.name)}</strong><b>${esc(r.nw || r.days < 0 ? tr(r.busy ? 'On its way' : r.stuck ? 'Needs a prescription' : 'Order now') : fD(r.last))}</b></span>
+        <span class="rfg-b" aria-hidden="true"><i class="${r.days + 1 > max ? 'past' : ''}" style="width:${w}%"></i></span>
+        <span class="rfg-s"><span>${esc(r.nw ? tr('{n} left are the old dose', { n: nB(m.qty, 'pill') }) : tr('{n} left · {d} a day', { n: m.qty, d: n }))}</span><span>${r.busy && !r.nw && r.days >= 0 ? tr('Refill on its way') : r.nw ? esc(tx(doseNow(p, m))) : esc(outTxt(r))}</span></span>
+        ${m.over ? `<span class="rfg-w">${ic('triangle-alert')} ${tr('Please count again: a dose was marked with no pills left.')}</span>` : ''}</button>`; }).join('')}</div>
+    <div class="rfg-x" aria-hidden="true">${x}</div></section>`;
+}
+const refillSetRow = (p, s) => `<button type="button" class="rfc rf-set" data-act="rfSet">${av(s.who)}<span class="m-tx"><strong>${esc(tr('{name} looks after refills', { name: mName(s.who) }))}</strong><small>${esc(tr('Reminder {d} before a medicine runs out', { d: nB(s.lead, 'day') }))}</small></span>${chevE()}</button>`;
+function vRefills() {
+  const p = P(), pl = refillPlan(p);
+  return `${medTabs(p, 'refills')}<div class="rfw"><div class="rfw-c" id="rf-top">${refillTop(p, pl)}</div><div class="rfw-c">${refillChart(p, pl)}${can('family') ? refillSetRow(p, pl.s) : ''}
+    <p class="small muted">${tr('The forecast counts the doses marked as given. Pharmacy orders and prescriptions are simulated in this demo.')}</p></div></div>`;
+}
+/* Today: one row that leads to the refill page, only when there is something to do. */
+function refillStrip(p) {
+  if (!can('family')) return '';
+  const pl = refillPlan(p), o = pl.orders[0], n = pl.need.length; if (!o && !n) return '';
+  const t = n ? tr('{n} to refill', { n: nB(n, 'med') }) : tr(orderStage(o) > 1 ? 'Refill ready to collect' : 'Refill on its way');
+  const sub = n ? pl.need.slice(0, 2).map(r => `${tx(r.m.name)}: ${r.nw ? tr('new dose') : r.days < 1 ? outTxt(r) : fD(r.last)}`).join(' · ') : tr('{name} picks it up', { name: mName(o.who) });
+  return `<a class="bn-c bn-rf" href="#/health/refills"><span class="bn-ci">${ic(n ? 'shopping-bag' : 'package')}</span><span class="m-tx"><strong>${esc(t)}</strong><small>${esc(sub)}</small></span>${chevE()}</a>`;
+}
+/* ----- refill sheets ----- */
+function pillSheet(m, only) {
+  const p = P(), nw = newDose(p, m), fam = can('family'), rx = m.rx || (only ? { left: 0, until: 0 } : null), fresh = only === 'rx';
+  const n = nw ? 0 : m.qty;
+  modal(`${sheetTop(et(m.name))}<form data-form="pills" class="wz rf-f"><input type="hidden" name="id" value="${m.id}">${only ? '' : `<p class="muted vsub">${et(doseNow(p, m))} · ${m.times.join(tr(', '))}</p>
+    <div class="rf-q"><label for="pq">${esc(nw ? tr('How many pills of the new dose are at home?') : tr('How many pills are left?'))}</label>${stepIn('pq', 'qty', n)}</div>
+    ${fam ? `<div class="rf-q"><label for="pp">${tr('Pills each time')}</label>${stepIn('pp', 'per', perOf(m), 9, 1)}</div>` : ''}
+    <p class="rf-live" id="pf" role="status">${pillLive(p, m, n, perOf(m))}</p>`}
+    ${fam ? `<input type="hidden" name="rxf" value="1"><label class="rf-q sw"><strong>${tr('Needs a prescription')}</strong><input id="prx" name="rx" type="checkbox" class="swc" ${rx ? 'checked' : ''} data-chg="rxT"></label>
+    <div id="prx-b" ${rx ? '' : 'hidden'}><div class="rf-q"><label for="pl">${tr('Refills left on it')}</label>${stepIn('pl', 'left', fresh ? 3 : rx ? rx.left : 3, 24)}</div>
+    <div class="rf-q"><label for="pu">${tr('Valid until')}</label><input id="pu" name="until" type="date" value="${dVal(fresh || !rx ? at(90, 12) : rx.until)}"></div></div>` : ''}
+    <button class="wz-go">${ic('check')} ${tr('Save')}</button></form>`);
+}
+function pillLive(p, m, qty, per) { const r = supply(p, m, qty, per); return esc(outTxt(r) + (r.doses ? ' · ' + fD(r.last) : '')); }
+function gotSheet(o) {
+  document.querySelectorAll('.toast-act').forEach(e => e.remove());
+  const p = P(), nw = o.items.some(i => i.nw && newDose(p, p.meds.find(m => m.id === i.id) || {}));
+  modal(`${sheetTop(tr('We got it'))}<p class="muted">${tr('Check what came. The forecast starts again from here.')}</p><form data-form="got" class="wz rf-f"><input type="hidden" name="id" value="${o.id}">
+    ${o.items.map(i => { const m = p.meds.find(x => x.id === i.id); return m ? `<div class="rf-q"><label for="g_${i.id}"><strong>${et(m.name)}</strong><small>${et(doseNow(p, m))}</small></label>${stepIn('g_' + i.id, 'n_' + i.id, i.n)}</div>` : ''; }).join('')}
+    <p class="small muted">${tr('Put 0 for a medicine that did not come. It goes back on the list.')}</p>
+    ${nw ? `<p class="rfx-v">${ic('info')} <span>${tr('Pills of the old dose are no longer counted. Ask the pharmacist what to do with them.')}</span></p>` : ''}
+    <div class="wz-f"><label for="g_cost">${tr('What did it cost? (optional)')}</label><div class="wz-in"><input id="g_cost" name="cost" type="number" inputmode="decimal" min="0" step="0.01"><span class="muted">${tr('JOD')}</span></div><small class="muted">${tr('It is added to the shared costs.')}</small></div>
+    <button class="wz-go">${ic('check')} ${tr('Update the count')}</button></form>`);
+}
+function rfSetSheet() {
+  const p = P(), s = refillSet(p), rad = (name, v, on, l) => `<label class="chip pc"><input type="radio" name="${name}" value="${v}" ${on ? 'checked' : ''}><span>${l}</span></label>`;
+  modal(`${sheetTop(tr('Refill settings'))}<form data-form="rfset" class="wz rf-f">
+    <fieldset class="wz-f"><legend class="lbl">${tr('Who looks after refills?')}</legend><div class="chips">${famMembers().map(m => rad('who', m.id, m.id === s.who, esc(mName(m.id)))).join('')}</div></fieldset>
+    <fieldset class="wz-f"><legend class="lbl">${tr('Remind them before a medicine runs out')}</legend><div class="chips">${[3, 5, 7, 10].map(n => rad('lead', n, n === s.lead, et(nB(n, 'day')))).join('')}</div></fieldset>
+    <fieldset class="wz-f"><legend class="lbl">${tr('Order enough for')}</legend><div class="chips">${[30, 60, 90].map(n => rad('days', n, n === s.days, et(nB(n, 'day')))).join('')}</div></fieldset>
+    <fieldset class="wz-f"><legend class="lbl">${tr('Partner pharmacy')}</legend>${partnerPh(p).map(x => `<label class="opt"><input type="radio" name="ph" value="${x.id}" ${x.id === s.shop.id ? 'checked' : ''}><span><strong>${et(x.name)}</strong><small>${esc(tr('{km} from home', { km: kmTxt(kmTo(homeOf(p).ll, x.ll)) }))}</small></span></label>`).join('')}</fieldset>
+    <button class="wz-go">${ic('check')} ${tr('Save')}</button></form>`);
+}
 function vMeds() {
   const p = P(), doses = todayDoses(p), rx = p.rxChange;
   const rxMed = rx && p.meds.find(m => m.id === rx.med);
@@ -1336,10 +1628,8 @@ function vMeds() {
     const l = doses.filter(d => d.st !== 'taken' && f(d)); if (!l.length) return '';
     return `<div class="mdg"><p class="vsec mdg-h">${ic(i)} <span>${esc(tr(g).toUpperCase())} · ${l[0].tm}</span><b></b>${l.length > 1 ? `<button class="mdg-all" data-act="doseAll" data-g="${g}">${tr('Mark all given')}</button>` : ''}</p>${l.map(d => mdCard(p, d)).join('')}</div>`;
   }).join('');
-  const low = p.meds.filter(m => daysLeft(m) <= 7);
-  const refills = low.length ? `<p class="vsec mdr-h">${tr('Refills')}</p>${low.map(m => { const dl = daysLeft(m); return `<article class="mdc mdr"><div class="mdc-h"><span class="mdc-t"><strong>${et(m.name)}</strong><small>${esc(tr('{n} left', { n: m.qty }))} · ${esc(tr('Refill by {date}', { date: fD(now() + dl * D) }))}</small></span><span class="vbd due">${ic('clock')} ${tr('Soon')}</span></div><div class="bar low"><i style="width:${Math.min(100, dl / 30 * 100)}%"></i></div><button class="wz-out sm" data-act="refill" data-id="${m.id}">${ic('send')} ${tr('Request refill')}</button></article>`; }).join('')}` : '';
-  return `${rxOpen ? `<section class="card attn stack" style="margin-bottom:16px"><h2>${ic('file-warning')} ${tr('Prescription change')}</h2><p>${et(rx.text)}</p><p class="small muted">${esc(tr('Seen by: {names}', { names: rx.ack.map(id => mName(id)).join(tr(', ')) || tr('nobody yet') }))}</p><button class="btn pri" data-act="rxAck" style="width:max-content">${ic('check')} ${tr("I've seen the new dose")}</button></section>` : rx && rx.ack.length ? `<p class="small" style="color:var(--ok)">${ic('check-check')} ${esc(tr('New {med} dose seen by: {names}', { med: rxMed ? tx(rxMed.name) : '', names: rx.ack.map(id => mName(id)).join(tr(', ')) }))}</p>` : ''}
-  <div class="mdw">${summary}${grp}${taken.length ? `<div class="mdg"><p class="vsec mdg-h ok">${ic('circle-check')} <span>${esc(tr('Given today').toUpperCase())} · ${taken.length}</span></p>${taken.map(d => mdCard(p, d)).join('')}</div>` : ''}${refills}
+  return `${medTabs(p, 'meds')}${rxOpen ? `<section class="card attn stack" style="margin-bottom:16px"><h2>${ic('file-warning')} ${tr('Prescription change')}</h2><p>${et(rx.text)}</p><p class="small muted">${esc(tr('Seen by: {names}', { names: rx.ack.map(id => mName(id)).join(tr(', ')) || tr('nobody yet') }))}</p><button class="btn pri" data-act="rxAck" style="width:max-content">${ic('check')} ${tr("I've seen the new dose")}</button></section>` : rx && rx.ack.length ? `<p class="small" style="color:var(--ok)">${ic('check-check')} ${esc(tr('New {med} dose seen by: {names}', { med: rxMed ? tx(rxMed.name) : '', names: rx.ack.map(id => mName(id)).join(tr(', ')) }))}</p>` : ''}
+  <div class="mdw">${summary}${grp}${taken.length ? `<div class="mdg"><p class="vsec mdg-h ok">${ic('circle-check')} <span>${esc(tr('Given today').toUpperCase())} · ${taken.length}</span></p>${taken.map(d => mdCard(p, d)).join('')}</div>` : ''}
   <div class="mdf"><button class="wz-out sm" data-act="remSheet">${ic('bell')} ${tr('Reminders')}</button>${can('family') ? `<button class="wz-out sm" data-act="medSheet">${ic('plus')} ${tr('Add medicine')}</button>` : ''}</div>
   <p class="small muted">${esc(tr('Missed doses notify {a} and {b} automatically.', { a: mName(p.chain[0]), b: mName(p.chain[1] || p.chain[0]) }))}</p></div>${disclaimer()}`;
 }
@@ -1351,6 +1641,7 @@ function medSheet() {
   modal(`<div class="sh-h"><h2>${tr('Add medicine')}</h2><button class="ibtn" data-act="closeSheet" aria-label="${esc(tr('Close'))}">${ic('x')}</button></div><p class="muted">${tr('Add medication (exactly as prescribed)')}</p><form data-form="med" class="form">
     <div><label for="mn">${tr('Name')}</label><input id="mn" type="text" name="name" required></div><div><label for="mdo">${tr('Dose on prescription')}</label><input id="mdo" type="text" name="dose" required placeholder="${esc(tr('e.g. 10 mg tablet'))}"></div>
     <div><label for="mt">${tr('Times (comma separated)')}</label><input id="mt" type="text" name="times" value="08:00" required></div><div><label for="mq">${tr('Quantity')}</label><input id="mq" type="number" name="qty" value="30" min="0"></div>
+    <div><label for="mpe">${tr('Pills each time')}</label><input id="mpe" type="number" name="per" value="1" min="1" max="9"></div>
     <div><label for="mby">${tr('Prescribed by')}</label><input id="mby" type="text" name="by"></div><button class="btn pri lg">${ic('save')} ${tr('Save medicine')}</button></form>`);
 }
 
@@ -1410,7 +1701,7 @@ function elderOverlay(p, o) {
     <h1 class="e-big l">${o.ok ? esc(tr('{name} is on the way', { name: mName(p.chain[ansI]) })) : tr('Calling your family…')}</h1>
     <p class="e-alerted">${ic('bell-ring')} <span>${esc(tr('Help request added to the family timeline'))}</span></p>
     <div class="e-mid top" role="status">
-      <ol class="e-chain">${p.chain.map((id, j) => { const c = j < o.i ? 'fail' : j === o.i ? (o.ok ? 'done' : 'act') : ''; return `<li class="${c}">${ic(c === 'fail' ? 'phone-missed' : c === 'done' ? 'circle-check' : c === 'act' ? 'phone-outgoing' : 'clock')}<span><strong>${esc(mName(id))}</strong><small>${tr(c === 'fail' ? 'no answer' : c === 'done' ? 'answered, on the way' : c === 'act' ? 'calling…' : 'waiting')}</small></span></li>`; }).join('')}
+      <ol class="e-chain">${p.chain.map((id, j) => { const c = j < o.i ? 'fail' : j === o.i ? (o.ok ? 'done' : 'act') : ''; return `<li class="${c}">${ic(c === 'fail' ? 'phone-missed' : c === 'done' ? 'circle-check' : c === 'act' ? 'phone-outgoing' : 'clock')}<span><strong>${esc(mName(id))}</strong><small>${tr(c === 'fail' ? 'no answer' : c === 'done' ? 'answered, on the way' : c === 'act' ? 'calling…' : 'waiting')}</small>${c === 'done' ? liveLine(id) : ''}</span></li>`; }).join('')}
         <li class="n911">${ic('siren')}<span><strong>911</strong><small>${tr('if nobody answers')}</small></span></li></ol>
       <p class="e-sub l">${tr('Want to tell them more? (optional)')}</p>
       <div class="e-chips">${[['family', 'Talk to family'], ['meds', 'Medicine'], ['home', 'Household']].map(([k, l]) => `<button class="e-chip ${o.type === k ? 'on' : ''}" aria-pressed="${o.type === k}" data-act="helpType" data-k="${k}"><span>${tr(l)}</span></button>`).join('')}</div>
@@ -1543,16 +1834,308 @@ function vProviders() {
 }
 
 const pubURL = id => location.href.split('#')[0] + '#/e/' + id;
-function vQR() {
+/* ---------- V2.6: nearby care map (#/map) ----------
+   Opened from the pin icon in the top bar. The look is our own: open vector tiles (OpenFreeMap, OpenStreetMap data) drawn
+   with the style below, distance rings around the home, and our own pins. Places come from js/places.js (Jordan). */
+const HOMES = {
+  fatima: { ll: [31.9985, 35.844], area: L('Khalda, Amman', 'خلدا، عمّان') },
+  khaled: { ll: [31.9515, 35.912], area: L('Jabal Amman', 'جبل عمّان') }
+};
+const homeOf = p => HOMES[p.id] || HOMES.fatima;
+/* Sample partners for the demo: invented names, approximate locations. */
+const PARTNERS = [
+  { id: 's1', type: 'Pharmacy', name: L('Al-Shifa Care Pharmacy (sample)', 'صيدلية الشفاء للرعاية (مثال)'), ll: [31.9962, 35.8495] },
+  { id: 's5', type: 'Pharmacy', name: L('Al-Yasmin Pharmacy (sample)', 'صيدلية الياسمين (مثال)'), ll: [31.9541, 35.9068] },
+  { id: 's2', type: 'Medical supplies', name: L('Sanad Medical Supplies (sample)', 'سند للمستلزمات الطبية (مثال)'), ll: [31.99, 35.865] },
+  { id: 's3', type: 'Optician', name: L('Basma Optics (sample)', 'بصريات بسمة (مثال)'), ll: [31.958, 35.864] },
+  { id: 's4', type: 'Groceries', name: L('Bayt Al-Khair Market (sample)', 'سوق بيت الخير (مثال)'), ll: [31.9528, 35.9155] }
+];
+const MAP_K = [['h', 'hospital', 'Hospitals', 'Hospital'], ['c', 'stethoscope', 'Centers', 'Medical center'], ['p', 'pill', 'Pharmacies', 'Pharmacy'], ['s', 'handshake', 'Partners', 'Partner shop']];
+const MAP_S = { eye: ['Eye hospital', 'Eye clinic'], mat: ['Maternity hospital', 'Maternity clinic'], can: ['Cancer hospital', 'Cancer center'], kid: ['Kidney hospital', 'Kidney clinic'] };
+/* Top-bar icon: a location pin with a medical cross, for "care near you". The cross is cut out, so it suits any theme. */
+const CARE_PIN = '<svg class="care-pin" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 1.5a8.5 8.5 0 0 0-8.5 8.5c0 5.6 5.3 10.2 7.6 12.2a1.4 1.4 0 0 0 1.8 0c2.3-2 7.6-6.6 7.6-12.2A8.5 8.5 0 0 0 12 1.5ZM10.5 5.5h3v3h3v3h-3v3h-3v-3h-3v-3h3Z"/></svg>';
+const mapKind = k => MAP_K.find(x => x[0] === k);
+/* Optional extras per place: t phone, e emergency department, n open 24 hours, s speciality hospital. */
+const PLACES = () => UI.places || (UI.places = (window.MA3KOM_PLACES || []).map((r, i) => ({ id: 'o' + i, k: r[0], ll: [r[1], r[2]], name: L(r[3] || r[4], r[4] || r[3]), ...r[5] })).concat(PARTNERS.map(x => ({ ...x, k: 's' }))));
+const mapFrom = () => UI.here || homeOf(P()).ll;
+const kmTo = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r; return Math.hypot(x, y) * 6371; };
+const kmTxt = km => tr('{n} km', { n: km < 10 ? km.toFixed(1) : Math.round(km) });
+const mapOn = () => Object.keys(UI.mf || {}).filter(k => UI.mf[k]);
+/* Only the nearest few, so the map never gets crowded: 3 of each kind, or more when fewer kinds are chosen.
+   Hospitals for one speciality (eyes, maternity, cancer) only show when Hospitals is chosen. */
+function mapItems() {
+  const on = mapOn(), kinds = on.length ? on : MAP_K.map(k => k[0]), per = [0, 12, 6, 4][kinds.length] || 3, from = mapFrom(), far = x => ({ ...x, km: kmTo(from, x.ll) });
+  const l = kinds.flatMap(k => PLACES().filter(x => x.k === k && (on.length || !x.s)).map(far).sort((a, b) => a.km - b.km).slice(0, per));
+  const found = UI.mx && !l.some(x => x.id === UI.mx) && PLACES().find(x => x.id === UI.mx); if (found) l.push(far(found));
+  return l.sort((a, b) => a.km - b.km);
+}
+const dirURL = ll => `https://www.google.com/maps/dir/?api=1&destination=${ll.join(',')}`;
+/* The search is centered on the place, so a chain opens at the right branch. */
+const infoURL = x => `https://www.google.com/maps/search/${encodeURIComponent(tx(x.name))}/@${x.ll.join(',')},16z`;
+const mapType = x => tr(x.s ? MAP_S[x.s][x.k === 'h' ? 0 : 1] : x.type || mapKind(x.k)[3]);
+const mapTags = x => [x.e && !x.s && ['siren', 'Emergency department'], x.n && ['clock', 'Open 24 hours']].filter(Boolean).map(([i, t]) => `<span class="mtag">${ic(i)} ${tr(t)}</span>`).join('');
+const mapDot = x => `<span class="mdot k-${x.k}">${ic(mapKind(x.k)[1])}</span>`;
+const mapChips = () => { const on = mapOn(); return `<button type="button" class="mchip all ${on.length ? '' : 'on'}" aria-pressed="${!on.length}" data-act="mapAll">${ic('layers')}<span>${tr('All')}</span></button>${MAP_K.map(([k, i, l]) => `<button type="button" class="mchip k-${k} ${on.includes(k) ? 'on' : ''}" aria-pressed="${on.includes(k)}" data-act="mapF" data-k="${k}">${ic(i)}<span>${tr(l)}</span></button>`).join('')}`; };
+const mapNear = () => `<button type="button" class="${UI.here || UI.geo ? '' : 'on'}" aria-pressed="${!(UI.here || UI.geo)}" data-act="mapHome">${tr('Near home')}</button><button type="button" class="${UI.here || UI.geo ? 'on' : ''}" aria-pressed="${!!(UI.here || UI.geo)}" data-act="mapMe">${UI.geo ? `<i class="mspin">${ic('loader-circle')}</i>` : ''}${tr(UI.geo ? 'Finding you…' : 'Near me')}</button>`;
+const mapCap = () => UI.here ? `${ic('locate-fixed')} ${tr(UI.hereBy === 'tap' ? 'Near the point you chose' : UI.hereBy === 'rough' ? 'Near you (approximate)' : 'Near you')}` : `${ic('house')} ${et(homeOf(P()).area)}`;
+const GEO_WHY = { denied: 'This browser is blocking your location. You can allow it in the browser settings.', http: 'Your location only works on a secure (https) address.', wait: 'The browser is waiting for permission to use your location.', rough: 'The browser only knows roughly where you are.', lost: 'Your location could not be found.' };
+function mapNote() {
+  const l = mapItems();
+  if (UI.pick) return `<div class="mnote">${ic('map-pin')}<span class="m-tx"><strong>${tr(GL ? 'Tap the map where you are' : 'Showing places near home')}</strong><small>${tr(GEO_WHY[UI.pick])}</small></span><button type="button" class="ibtn" data-act="mapNoPick" aria-label="${esc(tr('Close'))}">${ic('x')}</button></div>`;
+  return l.length && l[0].km > 60 ? `<div class="mnote">${ic('info')}<span class="m-tx"><strong>${tr('This demo only has places in Jordan.')}</strong></span></div>` : '';
+}
+/* One list for every screen: cards to swipe over the map on a phone, a column beside it on a computer. */
+function mapList() {
+  const p = P();
+  return liveCard(p) + mapItems().map(x => `<li class="mc ${x.id === UI.msel ? 'on' : ''}" data-id="${x.id}"><button type="button" class="mc-m" aria-pressed="${x.id === UI.msel}" data-act="mapSel" data-id="${x.id}">${mapDot(x)}<span class="m-tx"><strong><bdi>${et(x.name)}</bdi></strong><small>${mapType(x)} · ${kmTxt(x.km)}</small></span></button>${mapTags(x) ? `<p class="mc-t">${mapTags(x)}</p>` : ''}
+      <div class="mc-a"><a class="mc-b" target="_blank" rel="noopener noreferrer" href="${dirURL(x.ll)}">${ic('navigation')} ${tr('Directions')}</a>${x.t ? `<a class="mc-b alt" href="tel:${x.t}">${ic('phone')} ${tr('Call')}</a>` : x.k !== 's' ? `<a class="mc-b alt" target="_blank" rel="noopener noreferrer" href="${infoURL(x)}">${ic('info')} ${tr('Phone, hours')}</a>` : x.type === 'Pharmacy' && can('family') ? `<a class="mc-b alt" href="#/health/refills">${ic('shopping-bag')} ${tr('Refills')}</a>` : ''}</div></li>`).join('')
+    + `<li class="mc mc-i"><p>${ic('info')} <span>${tr('Distances are in a straight line. Call ahead, because opening hours can change.')}</span></p><p class="small muted">${tr('Places: © OpenStreetMap contributors. Partner shops are samples.')}</p></li>`;
+}
+function vMap() {
+  return `<div class="mapp"><div class="mapp-h"><h1>${tr('Nearby care')}</h1><div class="seg inner mnear" id="map-near" role="group" aria-label="${esc(tr('Show places'))}">${mapNear()}</div></div>
+    <div class="mchips" id="map-chips" role="group" aria-label="${esc(tr('Show on the map'))}">${mapChips()}</div>
+    <div class="mapp-b ${UI.here ? 'away' : ''}"><div class="mapbox"><div id="map-gl" dir="ltr" role="region" aria-label="${esc(tr('Map'))}"><p class="map-wait">${tr('Loading the map…')}</p></div>
+        <p class="mcap" id="map-cap">${mapCap()}</p><div class="mctl"><button type="button" data-act="mapFind" aria-haspopup="dialog" aria-label="${esc(tr('Find a place'))}">${ic('search')}</button><div class="mzoom"><button type="button" data-act="mapZoom" data-k="1" aria-label="${esc(tr('Zoom in'))}">${ic('plus')}</button><button type="button" data-act="mapZoom" data-k="-1" aria-label="${esc(tr('Zoom out'))}">${ic('minus')}</button></div></div>
+        <div id="map-note" role="status">${mapNote()}</div></div>
+      <ul class="mcs" id="map-list" aria-label="${esc(tr('Nearest places'))}">${mapList()}</ul></div></div>`;
+}
+/* ----- find a place by name, in English or Arabic; spelling marks do not matter ----- */
+const mapNorm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u0640\u064b-\u0655\u0670]/g, '').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function mapHits(q) {
+  const from = mapFrom(), words = mapNorm(q).split(' ').filter(Boolean), all = PLACES().map(x => ({ ...x, km: kmTo(from, x.ll) })).sort((a, b) => a.km - b.km);
+  const row = x => `<li><button type="button" data-act="mapGo" data-id="${x.id}">${mapDot(x)}<span class="m-tx"><strong><bdi>${et(x.name)}</bdi></strong><small>${mapType(x)}</small></span><b>${kmTxt(x.km)}</b></button></li>`;
+  if (!words.length) return [['Nearest with an emergency department', all.filter(x => x.e && !x.s)], ['Nearest open 24 hours', all.filter(x => x.n)]].map(([t, l]) => `<li class="mlist-h">${tr(t)}</li>${l.slice(0, 2).map(row).join('')}`).join('');
+  const hit = all.filter(x => { const n = mapNorm(txl(x.name, 'en') + ' ' + txl(x.name, 'ar') + ' ' + mapType(x)); return words.every(w => n.includes(w)); });
+  return hit.slice(0, 8).map(row).join('') || `<li class="muted">${tr('No place with that name in this demo.')}</li>`;
+}
+/* ----- drawing the map ----- */
+const GL_CDN = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl', OFM = 'https://tiles.openfreemap.org/';
+let GL = null, glPins = [], glLive = {};
+function mapClose() { glPins = []; glLive = {}; if (GL) { GL.remove(); GL = null; } }
+const loadGL = () => UI.glp || (UI.glp = new Promise((ok, no) => {
+  const c = document.createElement('link'), j = document.createElement('script'); c.rel = 'stylesheet'; c.href = GL_CDN + '.css'; j.src = GL_CDN + '.js'; c.crossOrigin = j.crossOrigin = 'anonymous';
+  c.integrity = 'sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V'; j.integrity = 'sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj';
+  j.onload = () => { try { const r = window.maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js', true); if (r && r.catch) r.catch(() => {}); } catch { /* already set */ } if (c.sheet) ok(); else c.onload = ok; }; // the map needs its styles too
+  c.onerror = j.onerror = () => { UI.glp = null; j.remove(); c.remove(); no(new Error('map library')); };
+  document.head.append(c, j);
+}));
+const NONE = { type: 'FeatureCollection', features: [] };
+/* The Ma3kom map style: warm paper, soft green, care areas tinted, and only the names you need. */
+function mapStyle() {
+  const c = S.theme === 'dark' ? { land: '#17211F', homes: '#1B2725', green: '#1F3429', care: '#3A2523', water: '#1C3D43', house: '#22302D', edge: '#24312F', minor: '#2D3B39', major: '#3E504C', fast: '#7A543F', text: '#B7C6C3', name: '#DCE7E4', halo: '#121A1A', own: '#7FC4BB', road: '#E0915F', cased: '#121A1A' }
+    : { land: '#F7F1E6', homes: '#F2EADB', green: '#D3E5CB', care: '#F8DAD3', water: '#B4D9D8', house: '#EADFCB', edge: '#E3D6BF', minor: '#FFFFFF', major: '#FFFFFF', fast: '#EFC1A2', text: '#5B6E6B', name: '#2F4A48', halo: '#FBF7EE', own: '#1D5C5A', road: '#B8643F', cased: '#FFFFFF' };
+  const name = S.lang === 'ar' ? ['coalesce', ['get', 'name:ar'], ['get', 'name']] : ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']];
+  const is = (...v) => ['match', ['get', 'class'], v, true, false], base = (id, type, layer, filter, minzoom = 0) => ({ id, type, source: 'o', 'source-layer': layer, minzoom, ...(filter ? { filter } : {}) });
+  const area = (id, layer, color, filter, min) => ({ ...base(id, 'fill', layer, filter, min), paint: { 'fill-color': color } });
+  const road = (id, kinds, color, w, min) => ({ ...base(id, 'line', 'transportation', is(...kinds), min), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': color, 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], ...w] } });
+  const text = (id, layer, filter, size, min, color, more = {}) => ({ ...base(id, 'symbol', layer, filter, min), layout: { 'text-field': name, 'text-font': ['Noto Sans Regular'], 'text-size': size, 'text-max-width': 7, 'text-padding': 6, ...more }, paint: { 'text-color': color, 'text-halo-color': c.halo, 'text-halo-width': 1.6 } });
+  const own = (id, k, source, paint, layout = { 'line-cap': 'round', 'line-join': 'round' }) => ({ id, type: 'line', source, filter: ['==', ['get', 'k'], k], layout, paint });
+  return {
+    version: 8, glyphs: OFM + 'fonts/{fontstack}/{range}.pbf',
+    sources: { o: { type: 'vector', url: OFM + 'planet' }, own: { type: 'geojson', data: NONE }, live: { type: 'geojson', data: NONE } },
+    layers: [
+      { id: 'land', type: 'background', paint: { 'background-color': c.land } }, area('homes', 'landuse', c.homes, is('residential')), area('green', 'landcover', c.green, is('grass', 'wood')), area('park', 'park', c.green), area('care', 'landuse', c.care, is('hospital')), area('water', 'water', c.water), { ...base('stream', 'line', 'waterway'), paint: { 'line-color': c.water } }, area('house', 'building', c.house, null, 14.5),
+      road('minor-e', ['minor', 'service'], c.edge, [12, .4, 14, 2.6, 18, 19], 12.5), road('major-e', ['trunk', 'primary', 'secondary', 'tertiary'], c.edge, [9, 1, 13, 5, 18, 32], 9), road('fast-e', ['motorway'], c.edge, [7, 1.5, 13, 8, 18, 40], 7),
+      road('minor', ['minor', 'service'], c.minor, [12, .3, 14, 1.8, 18, 16], 12.5), road('major', ['trunk', 'primary', 'secondary', 'tertiary'], c.major, [9, .6, 13, 3.6, 18, 28], 9), road('fast', ['motorway'], c.fast, [5, .8, 13, 5.5, 18, 34], 5),
+      { ...base('border', 'line', 'boundary', ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]]), paint: { 'line-color': c.text, 'line-dasharray': [3, 2], 'line-opacity': .5 } },
+      own('ring', 'ring', 'own', { 'line-color': c.own, 'line-width': 1.4, 'line-opacity': .45, 'line-dasharray': [2, 3] }), own('link', 'link', 'own', { 'line-color': c.own, 'line-width': 2.5, 'line-dasharray': [.1, 2] }),
+      own('done', 'done', 'live', { 'line-color': c.road, 'line-width': 4, 'line-opacity': .35 }), own('road-e', 'road', 'live', { 'line-color': c.cased, 'line-width': 9 }), own('road', 'road', 'live', { 'line-color': c.road, 'line-width': 5 }),
+      text('street', 'transportation_name', is('trunk', 'primary', 'secondary', 'tertiary'), 11.5, 13.5, c.text, { 'symbol-placement': 'line' }), text('lane', 'transportation_name', is('minor'), 11, 16, c.text, { 'symbol-placement': 'line' }),
+      text('area', 'place', is('suburb', 'quarter', 'neighbourhood', 'village', 'hamlet'), 12.5, 11, c.name, { 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99] }), text('town', 'place', is('town'), 14, 7, c.name), text('city', 'place', is('city'), 18, 4, c.name, { 'text-font': ['Noto Sans Bold'] }),
+      { id: 'ring-t', type: 'symbol', source: 'own', filter: ['==', ['get', 'k'], 'km'], layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 11.5, 'text-allow-overlap': true }, paint: { 'text-color': c.own, 'text-halo-color': c.halo, 'text-halo-width': 2.5 } }
+    ]
+  };
+}
+const lngLat = ll => [ll[1], ll[0]];
+const geo = (type, coordinates, properties) => ({ type: 'Feature', geometry: { type, coordinates }, properties });
+/* Places can be pressed. Home, you, and people on their way are pictures with a name. */
+const pinEl = (cls, html, label, press) => { const e = document.createElement(press ? 'button' : 'div'); if (press) e.type = 'button'; else e.setAttribute('role', 'img'); e.className = cls; e.innerHTML = html; e.title = label; e.setAttribute('aria-label', label); return e; };
+/* The cards stand beside the map on a computer, and on a phone held sideways. Otherwise they lie over it. */
+const MAP_SIDE = matchMedia('(min-width:1000px),(min-width:600px) and (max-height:500px)'), mapWide = () => MAP_SIDE.matches;
+MAP_SIDE.addEventListener('change', () => requestAnimationFrame(() => { if (GL) { GL.resize(); mapPaint(true); } }));
+/* Space to keep free around what is shown. On a very small map it gives way, so something can always be seen. */
+const mapPad = (top, bottom, left, right) => { const c = GL.getContainer(), h = c.clientHeight, free = Math.max(h - 60, h / 2), t = Math.min(top, Math.max(Math.min(50, free / 2), free - bottom)), k = Math.min(1, c.clientWidth / 2 / (left + right)); return { top: t, bottom: Math.min(bottom, free - t), left: left * k, right: right * k }; };
+/* On a phone the cards lie over the bottom of the map. This is how much of it the card in view covers. */
+const mapCover = () => { const l = $('#map-list'), c = l && !mapWide() && !UI.pick && (l.querySelector('.mc.on') || l.firstElementChild); $('.mapp-b').style.setProperty('--cover', (c ? c.offsetHeight + 14 : 0) + 'px'); return c ? c.offsetHeight + 14 : 0; };
+async function mapInit() {
+  const el = $('#map-gl'), list = $('#map-list'); if (!el) return;
+  UI.mliv = lives(P()).map(l => l.by).join(); let t = 0;
+  ['pointerdown', 'wheel', 'keydown'].forEach(k => list.addEventListener(k, () => { UI.mtouch = true; }, { passive: true }));
+  list.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { // the card you swipe to becomes the chosen place
+    if (!UI.mtouch || mapWide() || !list.isConnected) return;
+    const b = list.getBoundingClientRect(), mid = b.x + b.width / 2, near = [...list.children].map(c => { const r = c.getBoundingClientRect(); return [Math.abs(r.x + r.width / 2 - mid), c.dataset.id]; }).sort((x, y) => x[0] - y[0])[0];
+    if ((near[1] || null) !== (UI.msel || null)) mapPick(near[1], 'card');
+  }, 140); }, { passive: true });
+  const fail = here => { if (GL) { GL.remove(); GL = null; glPins = []; } if (!el.isConnected) return; el.innerHTML = `<p class="map-wait">${tr(here ? 'This device cannot show the map picture. The list still works.' : 'The map picture needs an internet connection. The list still works.')}</p>`; el.closest('.mapp').classList.add('nomap'); };
+  if (S.offline || !navigator.onLine) return fail();
+  try {
+    await loadGL(); if (!el.isConnected || GL) return;
+    el.innerHTML = ''; let ok = false;
+    GL = new window.maplibregl.Map({ container: el, style: mapStyle(), center: lngLat(mapFrom()), zoom: 13, minZoom: 5, attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false });
+    GL.touchZoomRotate.disableRotation(); GL.keyboard.disableRotation();
+    GL.addControl(new window.maplibregl.AttributionControl({ compact: true }), S.lang === 'ar' ? 'bottom-right' : 'bottom-left'); // away from the zoom buttons
+    GL.on('sourcedata', e => { if (e.sourceId === 'o' && e.isSourceLoaded) ok = true; }); GL.on('error', e => { if (!ok && e.sourceId === 'o') fail(); });
+    GL.on('click', e => { if (UI.pick) { UI.pick = UI.geo = null; UI.hereBy = 'tap'; UI.here = [+e.lngLat.lat.toFixed(5), +e.lngLat.lng.toFixed(5)]; mapPaint(true); } else if (UI.msel && !e.originalEvent.target.closest('.mpin')) mapPick(null); });
+    GL.on('zoom', mapDots); GL.on('load', () => { mapOwn(); mapLive(); });
+    const credit = () => { const c = el.querySelector('.maplibregl-ctrl-attrib'); if (c) { c.classList.remove('maplibregl-compact-show'); c.removeAttribute('open'); } }; GL.once('dragstart', credit); setTimeout(credit, 5000); // the credits fold up, and stay one tap away
+    mapPaint(true);
+  } catch { fail(!!window.maplibregl); }
+}
+/* Redraw the switches, cards and pins in place, without reloading the map. */
+function mapPaint(fit) {
+  if (lastRoute !== 'map') return;
+  const p = P(), list = $('#map-list'); UI.mtouch = false; UI.mliv = lives(p).map(l => l.by).join();
+  if (!UI.msel && !UI.mliv && !UI.pick && GL && !mapWide()) UI.msel = (mapItems()[0] || {}).id;
+  $('.mapp-b').classList.toggle('pick', !!UI.pick); $('.mapp-b').classList.toggle('away', !!UI.here); repaint('map-near', mapNear()); repaint('map-chips', mapChips()); paint('map-cap', mapCap()); paint('map-note', mapNote()); repaint('map-list', mapList()); list.scrollTo(0, 0);
+  if (UI.msel) { const c = list.querySelector('.mc.on'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+  if (!GL) return;
+  mapCover(); glPins.forEach(x => x.m.remove()); glPins = [];
+  const items = mapItems(), home = homeOf(p).ll, add = (e, ll, anchor, id) => glPins.push({ id, ll, m: new window.maplibregl.Marker({ element: e, anchor }).setLngLat(lngLat(ll)).addTo(GL) });
+  items.forEach(x => { const e = pinEl(`mpin k-${x.k} ${x.id === UI.msel ? 'on' : ''}`, `<span>${ic(mapKind(x.k)[1])}</span>`, tx(x.name), true); e.onclick = v => { if (UI.pick) return; v.stopPropagation(); mapPick(x.id); }; add(e, x.ll, 'bottom', x.id); });
+  add(pinEl('mhome', `<span>${et(p.initials)}</span><small>${et(L('Home', 'المنزل'))}</small>`, tr("{name}'s home", { name: pName(p) })), home, 'center');
+  if (UI.here) add(pinEl('mme', '', tr('You are here')), UI.here, 'center');
+  icons(); mapOwn(); mapLive();
+  if (fit) {
+    const b = new window.maplibregl.LngLatBounds(), l = lives(p), near = items.filter(x => x.km < 3).length, pts = l.length ? [home, ...l.flatMap(x => liveAt(p, x).ahead)] : [mapFrom(), ...items.slice(0, Math.max(6, near)).map(x => x.ll)];
+    pts.forEach(ll => b.extend(lngLat(ll))); GL.fitBounds(b, { padding: l.length ? mapPad(84, mapCover() + 50, 44, 72) : mapPad(104, mapCover() + 26, 34, 72), maxZoom: 15, duration: 0 });
+  }
+  mapDots();
+}
+/* Choose a place from a pin, a card or the search. Nothing is rebuilt, so swiping stays smooth. */
+function mapPick(id, from) {
+  UI.msel = id || null; const list = $('#map-list'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; if (!list) return;
+  list.querySelectorAll('.mc[data-id]').forEach(c => { const on = c.dataset.id === UI.msel; c.classList.toggle('on', on); c.querySelector('.mc-m').setAttribute('aria-pressed', on); if (on && from !== 'card') { UI.mtouch = false; c.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm ? 'auto' : 'smooth' }); } });
+  glPins.forEach(x => x.m.getElement().classList.toggle('on', !!x.id && x.id === UI.msel)); mapOwn(); mapDots();
+  const low = mapCover(), x = mapItems().find(v => v.id === UI.msel); if (!x || !GL) return;
+  const q = GL.project(lngLat(x.ll)), w = GL.getContainer().clientWidth, h = GL.getContainer().clientHeight, both = new window.maplibregl.LngLatBounds(); // move only when the place is out of sight, or tiny; then show it together with the start
+  [mapFrom(), x.ll].forEach(ll => both.extend(lngLat(ll))); const cam = GL.cameraForBounds(both, { padding: mapPad(104, low + 50, 44, 72), maxZoom: 14.5 });
+  if (cam && (q.x < 24 || q.x > w - 60 || q.y < 80 || q.y > h - low - 8 || GL.getZoom() < cam.zoom - 1.5)) GL.easeTo({ ...cam, duration: 500 });
+}
+/* Pins that would cover each other shrink to dots. The chosen place and the nearest ones keep their icon. */
+function mapDots() {
+  if (!GL) return;
+  const seen = []; glPins.slice().sort((a, b) => !!a.id - !!b.id || (b.id === UI.msel) - (a.id === UI.msel)).forEach(x => { // home and you first, then the chosen one, then nearest first
+    const q = GL.project(lngLat(x.ll)), [w, up, down] = x.id ? [16, 40, -4] : x.m.getElement().className.includes('mhome') ? [26, 22, 36] : [12, 12, 12], b = [q.x - w, q.y - up, q.x + w, q.y + down];
+    const hit = !!x.id && x.id !== UI.msel && (!!UI.mliv || seen.some(s => s[0] < b[2] && s[2] > b[0] && s[1] < b[3] && s[3] > b[1])); x.m.getElement().classList.toggle('dot', hit); if (!hit) seen.push(b);
+  });
+}
+/* Rings that show 1, 2 and 5 km at a glance, and a dotted line to the chosen place. */
+function mapOwn() {
+  const s = GL && GL.getSource('own'); if (!s) return;
+  const from = mapFrom(), x = mapItems().find(v => v.id === UI.msel), k = 180 / Math.PI / 6371, f = [];
+  [1, 2, 5, 10, 25].forEach(km => { f.push(geo('LineString', Array.from({ length: 91 }, (_, i) => { const a = i * 4 * Math.PI / 180; return [from[1] + Math.sin(a) * km * k / Math.cos(from[0] * Math.PI / 180), from[0] + Math.cos(a) * km * k]; }), { k: 'ring' }), geo('Point', [from[1], from[0] + km * k], { k: 'km', t: tr('{n} km', { n: km }) })); });
+  if (x) f.push(geo('LineString', [lngLat(from), lngLat(x.ll)], { k: 'link' })); s.setData({ type: 'FeatureCollection', features: f });
+}
+
+/* ---------- V2.6: live location in an emergency, like a family tracker ----------
+   It starts when someone answers an SOS, or says "I'm handling it" with sharing on. It ends when they stop it, when the
+   alert is resolved, or 30 minutes after they arrive. There is no backend: each trip is simulated along real streets
+   (js/places.js) and takes 4 minutes, while the distance and time shown are those of the real trip. */
+const LIVE_MS = 4 * MIN;
+const liveF = l => Math.min(1, Math.max(0, (now() - l.t) / LIVE_MS));
+const lives = p => Object.values(p.lives || {}).filter(l => now() - l.t < LIVE_MS + 30 * MIN && (can('family') || l.by === me()));
+const routeOf = (p, who) => { const r = window.MA3KOM_ROUTES || {}; return r[`${p.id}|${who}`] || r[`${p.id}|m2`] || [5, 9, [[31.9715, 35.9035], homeOf(p).ll]]; };
+/* Where the person is now, the road behind them and the road ahead. */
+function liveAt(p, l) {
+  const pts = routeOf(p, l.by)[2], seg = pts.slice(1).map((b, i) => kmTo(pts[i], b)); let left = seg.reduce((a, b) => a + b, 0) * liveF(l), i = 0;
+  while (i < seg.length - 1 && left > seg[i]) left -= seg[i++];
+  const f = seg[i] ? Math.min(1, left / seg[i]) : 1, a = pts[i], b = pts[i + 1], here = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  return { here, done: [...pts.slice(0, i + 1), here], ahead: [here, ...pts.slice(i + 1)] };
+}
+const liveTxt = (p, l) => { const [km, min] = routeOf(p, l.by), k = 1 - liveF(l); return k <= 0 ? tr('Arrived at {time}', { time: hhmm(l.t + LIVE_MS) }) : tr('About {d} · {km}', { km: kmTxt(km * k), d: nB(Math.max(1, Math.round(min * k)), 'min') }); };
+const liveLine = who => { const p = P(), l = lives(p).find(x => x.by === who); return l ? `<small data-live="${who}">${esc(liveTxt(p, l))}</small>` : ''; };
+const liveHead = l => l.by === me() ? tr('You are sharing your live location') : tr(liveF(l) >= 1 ? '{name} has arrived' : l.why === 'sos' ? '{name} is on the way' : '{name} is handling it', { name: mName(l.by) });
+/* on = the alerts this is for. Someone who is already sharing keeps going, the new alert is only added. */
+function startLive(p, who, alert, why) {
+  const all = p.lives || (p.lives = {}), old = all[who];
+  if (old && now() - old.t < LIVE_MS + 30 * MIN) { if (!old.on.includes(alert)) old.on.push(alert); if (why === 'sos') old.why = why; return; }
+  all[who] = { by: who, t: now(), on: [alert], why };
+  S.log.unshift({ t: now(), who, role: mem(who).role, what: lt('Started sharing live location', p) });
+}
+/* The alert is resolved, or one person switched sharing off for it: who shares only because of it stops sharing. */
+const endLive = (p, alert, who) => Object.values(p.lives || {}).filter(l => !who || l.by === who).forEach(l => { l.on = l.on.filter(a => a !== alert); if (!l.on.length) delete p.lives[l.by]; });
+/* Called every 2 seconds: write down arrivals, and drop sharing that is over. */
+function liveNews(p) {
+  let n = 0; Object.values(p.lives || {}).forEach(l => {
+    if (now() - l.t >= LIVE_MS + 30 * MIN) { delete p.lives[l.by]; n++; } else if (!l.arr && liveF(l) >= 1) { l.arr = now(); n++; addTL(p, { src: 'family', who: l.by, cat: 'Help request', text: bi("{name} arrived at {parent}'s home.", { name: mB(l.by), parent: pB(p) }) }); }
+  }); return n;
+}
+function liveCard(p) {
+  const l = lives(p); if (!l.length) return '';
+  const end = x => x.by === me() ? `<button type="button" class="lnk" data-act="liveStop">${tr('Stop sharing')}</button>` : `<a class="ibtn" href="tel:${mem(x.by).phone}" aria-label="${esc(tr('Call {name}', { name: mName(x.by) }))}">${ic('phone')}</a>`;
+  return `<li class="mc mc-live" aria-label="${esc(tr('Live location'))}">${l.map(x => `<div class="live-r">${av(x.by)}<span class="m-tx"><strong>${esc(x.by === me() ? tr('You') : mName(x.by))}</strong><small data-live="${x.by}">${esc(liveTxt(p, x))}</small></span>${end(x)}</div>`).join('')}
+    <p class="live-h">${ic('house')} <span>${esc(tr('{name} is at home · Simulated', { name: pName(p) }))}</span></p></li>`;
+}
+const liveBanner = p => lives(p).map(l => `<a class="liveb" href="#/map">${av(l.by)}<span class="m-tx"><strong>${esc(liveHead(l))}</strong><small data-live="${l.by}">${esc(liveTxt(p, l))}</small></span><span class="liveb-g">${ic('map')} ${tr('Map')}</span></a>`).join('');
+/* On the map page: move the people and shorten the road ahead of them. */
+function mapLive() {
+  const p = P(), l = lives(p); if (lastRoute !== 'map') return;
+  if (l.map(x => x.by).join() !== UI.mliv) return mapPaint(true); // someone started or stopped
+  if (!GL) return;
+  GL.getContainer().classList.toggle('islive', l.length > 0);
+  Object.keys(glLive).filter(k => !l.some(x => x.by === k)).forEach(k => { glLive[k].remove(); delete glLive[k]; });
+  let n = 0; const f = l.flatMap(x => {
+    const a = liveAt(p, x), ll = lngLat(a.here);
+    if (glLive[x.by]) glLive[x.by].setLngLat(ll); else glLive[x.by] = new window.maplibregl.Marker({ element: pinEl('mlive', `<span>${esc(ini(mName(x.by)))}</span><small>${esc(x.by === me() ? tr('You') : mName(x.by))}</small>`, mName(x.by)), anchor: 'center' }).setLngLat(ll).addTo(GL);
+    const e = glLive[x.by].getElement(); e.classList.toggle('there', liveF(x) >= 1); if (liveF(x) >= 1) e.style.setProperty('--n', ++n); // whoever has arrived stands next to the home, not on top of it
+    return liveF(x) >= 1 ? [] : [geo('LineString', a.done.map(lngLat), { k: 'done' }), geo('LineString', a.ahead.map(lngLat), { k: 'road' })];
+  });
+  const s = GL.getSource('live'); if (s) s.setData({ type: 'FeatureCollection', features: f });
+}
+
+/* V2.6: SOS page (#/sos), replaces Emergency QR: the SOS button first, then the QR card. */
+/* The alert calls the family call order, leaving out the person who pressed it. */
+const sosChain = p => p.chain.filter(id => id !== me());
+const sosNow = () => UI.sos && UI.sos.pid === S.profile && UI.sos.by === me() ? UI.sos : null;
+function sosLive() {
+  const o = sosNow(); if (!o) return '';
+  const cls = j => j < o.i ? 'fail' : j === o.i ? (o.ok ? 'done' : 'act') : '';
+  return `<section class="hs-sent ${o.ok ? 'ok' : ''}"><span class="hs-ring">${ic(o.ok ? 'circle-check' : 'phone-outgoing')}</span>
+      <h2>${o.ok ? esc(tr('{name} is on the way', { name: mName(o.chain[o.i]) })) : tr('Calling the family…')}</h2><p>${tr('Everyone in the call order got the alert.')}</p></section>
+    <ol class="hs-chain">${o.chain.map((id, j) => { const c = cls(j); return `<li class="${c}">${ic({ fail: 'phone-missed', done: 'circle-check', act: 'phone-outgoing' }[c] || 'clock')}<span><strong>${esc(mName(id))}</strong><small>${tr({ fail: 'no answer', done: 'answered, on the way', act: 'calling…' }[c] || 'waiting')}</small>${c === 'done' ? liveLine(id) : ''}</span></li>`; }).join('')}
+      <li class="n911">${ic('siren')}<span><strong>911</strong><small>${tr('if nobody answers')}</small></span></li></ol>
+    <a class="hs-911" href="tel:911">${ic('phone-call')} ${tr('Call 911 now')}</a>
+    ${o.ok && can('family') ? `<a class="wz-go" href="#/map">${ic('map')} ${tr('See on map')}</a>` : ''}
+    <button type="button" class="wz-go ghost" data-act="sosEnd">${tr('Close')}</button>`;
+}
+const qrCap = p => tr(pubOn(p.qrPublic, 'vitals') ? 'A doctor or paramedic who scans this sees the emergency card, with vitals and trends.' : 'A doctor or paramedic who scans this sees the emergency card, without vitals.');
+function vSos() {
   const p = P(), q = p.qrPublic;
-  const fields = [['blood', 'Blood type'], ['allergies', 'Allergies'], ['conditions', 'Conditions'], ['meds', 'Current medications'], ['contacts', 'Emergency contacts']];
-  return `<div class="wz">${wzTop('goMore', tr('More'))}<h1 class="wz-h1">${tr('Emergency QR')}</h1><p class="muted vsub">${tr('Print this on a card for the wallet or fridge. Paramedics who scan it see only the info you choose below.')}</p>
-  <section class="qrc"><div class="qrbox" id="qr"></div><strong class="qrc-n">${esc(tr('{name} · emergency card', { name: pName(p) }))}</strong>
+  const fields = [['blood', 'Blood type'], ['allergies', 'Allergies'], ['conditions', 'Conditions'], ['meds', 'Current medications'], ['vitals', 'Vitals and trends'], ['contacts', 'Emergency contacts']];
+  return `<div class="wz sos">${wzTop('goMore', tr('More'))}<h1 class="wz-h1">${tr('SOS and emergency QR')}</h1>
+  <div id="sos-live" class="sos-live" role="status">${sosLive()}</div>
+  <div class="sos-top"><button type="button" class="sos-btn" data-act="sosAsk" aria-haspopup="dialog">${ic('siren')} ${tr('SOS')}</button><p class="small muted">${tr('Call 911 or alert the whole family.')}</p></div>
+  <p class="bn-sec"><span>${tr('Emergency QR')}</span></p>
+  <section class="qrc"><p class="muted vsub"><span id="qr-cap">${qrCap(p)}</span></p><div class="qrbox" id="qr"></div><strong class="qrc-n">${esc(tr('{name} · emergency card', { name: pName(p) }))}</strong>
     <button class="wz-go" data-act="printQR">${ic('printer')} ${tr('Print card')}</button>
-    <a class="wz-go ghost" href="#/e/${p.id}">${ic('eye')} ${tr('Preview what paramedics see')}</a></section>
-  <p class="bn-sec"><span>${tr('Shown on the public page')}</span></p>
-  <div class="qrl">${fields.map(([k, l]) => `<label class="qrl-r"><strong>${tr(l)}</strong><input type="checkbox" class="swc" data-chg="qrf" data-k="${k}" ${q[k] ? 'checked' : ''}></label>`).join('')}</div>
-  <div class="qrp">${ic('lock')} <span>${tr('Always private: full history, vitals, documents, check-ins and voice notes. Every view is logged.')}</span></div></div>`;
+    <a class="wz-go ghost" href="#/e/${p.id}">${ic('eye')} ${tr('Preview what they see')}</a></section>
+  ${can('family') ? `<p class="bn-sec"><span>${tr('Shown on the public page')}</span></p>
+  <div class="qrl">${fields.map(([k, l]) => `<label class="qrl-r"><strong>${tr(l)}</strong><input type="checkbox" class="swc" data-chg="qrf" data-k="${k}" ${pubOn(q, k) ? 'checked' : ''}></label>`).join('')}</div>
+  <div class="qrp">${ic('lock')} <span>${tr('Anyone with the QR code can see what is switched on. Always private: full history, documents, check-ins and voice notes. Every view is logged.')}</span></div>` : ''}</div>`;
+}
+/* Vitals were added to the public card in V2.6, so data saved before that has no "vitals" key: treat it as on. */
+const pubOn = (q, k) => k === 'vitals' ? q.vitals !== false : !!q[k];
+/* The newest numbers first, for someone in a hurry, with slow changes in plain words. Check-ins and doses stay private. */
+const byTime = a => a.slice().sort((x, y) => x.t - y.t);
+const vitShow = (t, r) => r.v + (t === 'bp' ? '/' + r.v2 : '');
+const watchHr = p => { const w = p.wear; return w.on && w.hr.length && !(w.src && w.src.hr === 0) ? w : null; };
+function pubNow(p) {
+  const w = watchHr(p), one = (h, v, u, s, t) => `<li><small>${h}</small><p><strong dir="ltr">${v}</strong> ${u}</p>${s}<small>${esc(t)}</small></li>`;
+  const l = ['bp', 'sugar', 'weight'].map(t => { const r = byTime(p.vitals[t]).at(-1); if (!r) return ''; const v = sev(p, t, r); return one(tr(VMETA[t][0]), vitShow(t, r), tr(VMETA[t][1]), t === 'weight' ? '' : `<span class="vbd ${v}">${ic(v === 'ok' ? 'check' : 'triangle-alert')} ${esc(sevShort(p, t, r))}</span>`, fDT(r.t)); }).join('') + (w ? one(tr('Heart rate'), w.hr.at(-1), tr('bpm'), '', tr('Synced {when}', { when: rel(w.synced) })) : '');
+  return `<div class="pub-f"><small>${tr('Latest vitals')}</small><ul class="pub-now">${l}</ul>${trends(p).filter(x => VMETA[x.k]).map(x => `<p class="pub-w">${ic('eye')} <span>${esc(tr('Worth checking: {what}', { what: x.text }))}</span></p>`).join('')}</div>`;
+}
+function pubVitals(p) {
+  const mean = (t, a) => a.length ? vitShow(t, { v: t === 'weight' ? +avg(a.map(r => r.v)).toFixed(1) : Math.round(avg(a.map(r => r.v))), v2: Math.round(avg(a.map(r => r.v2 || 0))) }) : '—';
+  const card = t => {
+    const all = byTime(p.vitals[t]); if (!all.length) return '';
+    const day = x => new Date(x).toLocaleDateString(loc(), { day: 'numeric', month: 'short' }), wk = all.filter(r => r.t > now() - 7 * D), prev = all.filter(r => r.t <= now() - 7 * D && r.t > now() - 14 * D);
+    return `<section class="pub-v"><h3>${tr(VMETA[t][0])} <small>${tr(VMETA[t][1])}</small></h3>
+      <div class="vtrend">${lineChart(all.slice(-14), { keys: t === 'bp' ? ['v', 'v2'] : ['v'], ...(t === 'sugar' ? { lo: p.th.sugar[0], hi: p.th.sugar[1] } : {}), lines: t === 'bp' ? [p.th.sys[1], p.th.dia[1]] : [], daily: true, unit: VMETA[t][1], bad: r => t !== 'weight' && sev(p, t, r) !== 'ok', labels: (r, i, n) => i === 0 || i === n - 1 ? day(r.t) : '' })}</div>
+      <p class="small">${tr('Average, last 7 days')}: <b dir="ltr">${mean(t, wk)}</b> · ${tr('7 days before')}: <b dir="ltr">${mean(t, prev)}</b></p>
+      ${t === 'weight' ? '' : `<p class="small muted">${esc(t === 'bp' ? tr('Red lines: alert limit {a}/{b}', { a: p.th.sys[1], b: p.th.dia[1] }) : tr('Green band: target {a} to {b}', { a: p.th.sugar[0], b: p.th.sugar[1] }))}</p>`}</section>`;
+  };
+  return `<div class="pub-vs"><h2>${ic('activity')} ${tr('Vitals and trends')}</h2>${['bp', 'sugar', 'weight'].map(card).join('')}
+    <p class="small muted">${tr('Home readings entered by the family, helper or nurse. Not a diagnosis.')}</p></div>`;
 }
 function renderPublic(id) {
   const p = S.people[id];
@@ -1563,7 +2146,7 @@ function renderPublic(id) {
     document.title = tr('Emergency medical information');
     const toggle = `<button class="chip-btn" data-act="pubLang">${ic('languages')} ${S.lang === 'ar' ? 'English' : 'عربي'}</button>`;
     if (!p) { $('#app').innerHTML = `<div class="pub"><h1>${tr('Profile not found')}</h1><div class="row sb"><a class="btn" href="#/dashboard">${tr('Back')}</a>${toggle}</div></div>`; icons(); return; }
-    const q = p.qrPublic, lastC = lastCheckin(p), bp = p.vitals.bp.at(-1), sg = p.vitals.sugar.at(-1);
+    const q = p.qrPublic, lastC = lastCheckin(p);
     $('#app').innerHTML = `<div class="pub2">
     ${q.allergies && p.allergies.length ? `<div class="allergy" role="alert">${ic('triangle-alert')}<span>${esc(tr('ALLERGY: {list}', { list: p.allergies.map(a => tx(a)).join(tr(', ')) }))}</span></div>` : ''}
     <div class="pub-bar"><span>${tr('Emergency medical information')}</span>${toggle}</div>
@@ -1572,11 +2155,13 @@ function renderPublic(id) {
       ${q.blood ? `<p class="pub-blood"><span>${tr('Blood type')}</span> <strong dir="ltr">${esc(p.blood)}</strong></p>` : ''}
       ${q.conditions ? `<div class="pub-f"><small>${tr('Conditions')}</small><p>${esc(p.conditions.map(c => tx(c)).join(tr(', ')))}</p></div>` : ''}
       ${q.meds ? `<div class="pub-f"><small>${tr('Medications')}</small><p>${esc(p.meds.map(m => `${tx(m.name)} ${tx(m.dose)}`).join(S.lang === 'ar' ? '؛ ' : '; '))}</p></div>` : ''}
+      ${pubOn(q, 'vitals') || UI.auth ? pubNow(p) : ''}
       ${q.contacts ? `<div class="pub-f"><small>${tr('Emergency contacts')}</small>${p.chain.map(cid => `<a class="pub-c" href="tel:${mem(cid).phone}">${ic('phone')} ${esc(mName(cid))} · ${et(mem(cid).rel)}</a>`).join('')}</div>` : ''}
       <a class="pub-911" href="tel:911">${ic('siren')} ${tr('Call 911')}</a>
-      ${UI.auth ? `<h2>${ic('lock-open')} ${tr('Full record (authorized)')}</h2><p>${esc(tr('Latest BP {bp}, sugar {sg} {u}.', { bp: bp.v + '/' + bp.v2, sg: sg.v, u: tr('mg/dL') }))}</p><p>${tr('Last check-in:')} ${lastC ? fDT(lastC.t) + ' — ' + (lastC.obs ? `<span data-allow-mixed>${et(lastC.obs)}</span>` : tr('no notes')) : '—'}</p><p class="small muted">${tr('This view was recorded in the access log.')}</p>`
+      ${pubOn(q, 'vitals') || UI.auth ? pubVitals(p) : ''}
+      ${UI.auth ? `<h2>${ic('lock-open')} ${tr('Full record (authorized)')}</h2><p>${tr('Last check-in:')} ${lastC ? fDT(lastC.t) + ' — ' + (lastC.obs ? `<span data-allow-mixed>${et(lastC.obs)}</span>` : tr('no notes')) : '—'}</p><p class="small muted">${tr('This view was recorded in the access log.')}</p>`
       : `<p class="pub-n">${ic('lock')} <span>${tr('Full medical records are for signed-in, authorised people only.')}</span></p><button class="wz-link-btn" data-act="pubAuth">${ic('log-in')} ${tr('Sign in as authorized professional (demo)')}</button>`}
-      <a class="wz-link-btn" href="#/qr">${S.lang === 'ar' ? '→' : '←'} ${tr('Back to app')}</a></div></div>`;
+      <a class="wz-link-btn" href="#/sos">${S.lang === 'ar' ? '→' : '←'} ${tr('Back to app')}</a></div></div>`;
   } finally { S.lang = keep; }
   icons();
 }
@@ -1615,7 +2200,7 @@ const ROLE_SHORT = { caregiver: 'Caregiver', family: 'Family', helper: 'Helper',
 function vPrivacy(sub) {
   sub = ['consent', 'log'].includes(sub) ? sub : 'people';
   const p = P(), roles = ['caregiver', 'family', 'helper', 'professional'];
-  const perm = [['Today and timeline', 'cfp'], ['Check-ins', 'cfhp'], ['Medication list', 'cfhp'], ['Vitals and reports', 'cfp'], ['Costs and tasks', 'cf'], ['Members and privacy', 'c']];
+  const perm = [['Today and timeline', 'cfp'], ['Check-ins', 'cfhp'], ['Medication list', 'cfhp'], ['Vitals and reports', 'cfp'], ['SOS and emergency QR', 'cfp'], ['Nearby care map', 'cfp'], ['Live location', 'cf'], ['Costs and tasks', 'cf'], ['Members and privacy', 'c']];
   const chev = ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right');
   let body = '';
   if (sub === 'people') body = `<p class="bn-sec"><span>${tr('Members')}</span></p>
@@ -1639,8 +2224,8 @@ function vPrivacy(sub) {
 }
 
 /* ---------- More, Settings ---------- */
-const MORE_G = [['Updates', ['timeline', 'voice']], ['Care team', ['providers', 'apps', 'docs']], ['Safety', ['qr']], ['Account', ['privacy', 'settings']]];
-const MORE_T = { timeline: 'appt', voice: 'med', providers: 'well', apps: 'task', docs: 'appt', qr: 'vit', privacy: 'plain', settings: 'plain' };
+const MORE_G = [['Updates', ['timeline', 'voice']], ['Care team', ['providers', 'apps', 'docs']], ['Safety', ['sos']], ['Account', ['privacy', 'settings']]];
+const MORE_T = { timeline: 'appt', voice: 'med', providers: 'well', apps: 'task', docs: 'appt', sos: 'vit', privacy: 'plain', settings: 'plain' };
 function vMore() {
   const p = P();
   return `<h1>${tr('More')}</h1><div class="mo">${MORE_G.map(([g, ks]) => { const row = ks.filter(k => can(k)); if (!row.length) return ''; return `<p class="bn-sec"><span>${tr(g)}</span></p><div class="mo-g">${row.map(k => `<a class="mo-r" href="#/${k}"><span class="mo-i t-${MORE_T[k]}">${ic(R[k].i)}</span><span class="m-tx"><strong>${tr(navL(k))}</strong><span class="small muted">${k === 'voice' && pv(p).length ? esc(tr(pv(p).length === 1 ? '1 translation to check' : '{n} translations to check', { n: pv(p).length })) : tr(R[k].d)}</span></span>${k === 'voice' && pv(p).length ? `<span class="mo-b" aria-label="${esc(tr('{n} to check', { n: pv(p).length }))}">${pv(p).length}</span>` : ''}${ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right', 'chev')}</a>`).join('')}</div>`; }).join('')}</div>`;
@@ -1677,13 +2262,15 @@ const N_ALERTS = [
   ['med', 'pill', 'Missed medicine', 'important', 'cfp'],
   ['vit', 'heart-pulse', 'Vitals out of range', 'important', 'cfp'],
   ['ci', 'clipboard-check', 'Missed check-in', 'important', 'cf'],
+  ['trend', 'eye', 'Slow changes worth checking', 'important', 'cfp'],
+  ['refill', 'shopping-bag', 'Medicine running low', 'important', 'cf'],
   ['appt', 'calendar-days', 'Appointment reminders', 'update', 'cfp'],
   ['task', 'list-checks', 'Tasks and family updates', 'update', 'cf'],
   ['voice', 'mic', 'Helper voice notes', 'update', 'cf']
 ];
 const N_PRESETS = [
   ['all', 'Everything', 'Every alert and update, as it happens'],
-  ['important', 'Important only', 'Missed medicine, vitals out of range and missed check-ins. Other updates wait for the daily summary.'],
+  ['important', 'Important only', 'Missed medicine, vitals out of range, missed check-ins, slow changes and medicines running low. Other updates wait for the daily summary.'],
   ['urgent', 'Emergencies only', 'Only the help button, falls and crisis readings']
 ];
 const N_DEF = { preset: 'important', wa: true, sms: false, quiet: true, qFrom: '22:00', qTo: '07:00', digest: true, custom: null, eRem: 'sms', eCall: true, eLang: 'ar' };
@@ -1691,7 +2278,7 @@ function nPrefs() { S.notif = S.notif || {}; return (S.notif[S.role] = Object.as
 const roleCode = () => ({ caregiver: 'c', family: 'f', professional: 'p' }[S.role] || 'c');
 const myAlerts = () => N_ALERTS.filter(a => a[4].includes(roleCode()));
 function alertOn(n, a) {
-  if (n.preset === 'custom' && n.custom) return !!n.custom[a[0]];
+  if (n.preset === 'custom' && n.custom) return n.custom[a[0]] ?? a[3] === 'important'; // an alert added later starts switched on
   return n.preset === 'all' || (n.preset === 'important' && a[3] === 'important');
 }
 const presetLabel = n => n.preset === 'custom' ? tr('Custom') : tr(N_PRESETS.find(x => x[0] === n.preset)[1]);
@@ -2083,7 +2670,8 @@ const R = {
   voice: { i: 'mic', l: 'Helper voice notes', d: 'Check translations from the helper', roles: 'cf', f: vVoice },
   providers: { i: 'stethoscope', l: 'Home-care providers', d: 'Nurses, physio and labs', roles: 'cf', f: vProviders },
   docs: { i: 'file-text', l: 'Documents', d: 'Prescriptions, reports and lab results', roles: 'cfp', f: vDocs },
-  qr: { i: 'qr-code', l: 'Emergency QR', d: 'Wallet card for paramedics', roles: 'cf', f: vQR },
+  sos: { i: 'siren', l: 'SOS and emergency QR', d: 'Alert the family, or show the QR card', roles: 'cfp', f: vSos },
+  map: { i: 'map', l: 'Nearby care', roles: 'cfp', f: vMap },
   apps: { i: 'plug', l: 'App connections', d: 'My Hakeem, Riaya, WhatsApp', roles: 'cf', f: vApps },
   wear: { i: 'watch', l: 'Wearables', d: 'Heart rate, steps and sleep', roles: 'cfp', f: vWear },
   privacy: { i: 'shield-check', l: 'Privacy and roles', d: 'Members, consent, access', roles: 'c', f: vPrivacy },
@@ -2092,12 +2680,13 @@ const R = {
   elder: { roles: 'cf' }, setup: { roles: 'cf' }
 };
 const NAV = ['dashboard', 'health', 'appts', 'family', 'more'];
-const ALIAS = { checkin: ['health', 'checkin'], vitals: ['health', 'vitals'], meds: ['health', 'meds'], costs: ['family', 'costs'], tasks: ['family', 'tasks'] };
-const LOGGED = { 'health/vitals': 'Viewed vitals', 'health/meds': 'Viewed medication list', appts: 'Viewed appointments & documents', qr: 'Viewed emergency QR' };
+const ALIAS = { qr: ['sos'], checkin: ['health', 'checkin'], vitals: ['health', 'vitals'], meds: ['health', 'meds'], refills: ['health', 'refills'], costs: ['family', 'costs'], tasks: ['family', 'tasks'] };
+const LOGGED = { 'health/vitals': 'Viewed vitals', 'health/meds': 'Viewed medication list', 'health/refills': 'Viewed medication list', appts: 'Viewed appointments & documents', sos: 'Viewed SOS page' };
 let lastRoute = '';
 
+const bellIn = n => ic('bell') + (n ? `<span class="dotn" aria-hidden="true">${n}</span>` : '');
 function shell(route, body) {
-  const p = P(), n = bellCount(), cur = NAV.includes(route) ? route : 'more', nav = NAV.filter(k => can(k));
+  const p = P(), n = bellCount(), cur = NAV.includes(route) ? route : route === 'map' ? '' : 'more', nav = NAV.filter(k => can(k));
   return `<a class="skip" href="#main" data-act="skip">${tr('Skip to content')}</a><div class="shell">
   <nav class="rail" aria-label="${esc(tr('Main'))}"><div class="brand"><img class="logo-mark" src="assets/logo-mark.svg" alt=""> ${tr('Ma3kom')}</div>
     ${nav.map(k => `<a href="#/${k}" class="${k === route ? 'on' : ''}" ${k === route ? 'aria-current="page"' : ''}>${ic(R[k].i)}<span>${tr(navL(k))}</span></a>`).join('')}
@@ -2109,7 +2698,8 @@ function shell(route, body) {
       <button class="prof" data-act="profiles" aria-haspopup="dialog" aria-label="${esc(tr('Switch person — now {name}', { name: pName(p) }))}"><span class="av sm" aria-hidden="true">${et(p.initials)}</span><span class="pn">${esc(pName(p))}</span>${ic('chevron-down')}</button>
       <span class="sp"></span>
       ${S.offline ? `<button class="badge warn off-pill" data-act="drawer">${ic('wifi-off')} ${tr('Offline')}</button>` : ''}
-      <button class="ibtn" data-act="bell" aria-label="${esc(tr('Notifications'))}: ${n}">${ic('bell')}${n ? `<span class="dotn" aria-hidden="true">${n}</span>` : ''}</button>
+      ${can('map') ? `<a class="ibtn ${route === 'map' ? 'on' : ''}" href="#/map" title="${esc(tr('Nearby care map'))}" aria-label="${esc(tr('Nearby care map'))}" ${route === 'map' ? 'aria-current="page"' : ''}>${CARE_PIN}</a>` : ''}
+      <button class="ibtn" data-act="bell" aria-label="${esc(tr('Notifications'))}: ${n}">${bellIn(n)}</button>
       <button class="ibtn" data-act="drawer" aria-haspopup="dialog" aria-label="${esc(tr('Settings'))}">${ic('settings')}</button>
     </header>
     ${S.offline ? `<div class="banner off">${ic('wifi-off')} <span>${tr('You are offline. Changes are saved on this device and will sync when you reconnect.')} ${tr('({n} pending)', { n: S.queue })}</span></div>` : ''}
@@ -2133,6 +2723,7 @@ function vLogin() {
     </main></div>`;
 }
 function render() {
+  mapClose();
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
   document.documentElement.classList.toggle('big', !!S.bigText);
@@ -2154,7 +2745,8 @@ function render() {
   if (route === 'setup') $('#app').innerHTML = vSetup();
   else if (route === 'elder') $('#app').innerHTML = vElder();
   else $('#app').innerHTML = shell(route, R[route].f(sub));
-  if (route === 'qr') drawQR();
+  if (route === 'sos') drawQR();
+  if (route === 'map') mapInit();
   if (UI.eo && UI.eo.k === 'qr') drawEQR();
   icons();
 }
@@ -2171,6 +2763,20 @@ function drawQR() {
   el.innerHTML = q.createSvgTag({ cellSize: 6, margin: 2 });
 }
 
+/* Update one part of the page in place. */
+function paint(id, html) { const el = $('#' + id); if (el) { el.innerHTML = html; icons(); } }
+/* The same, but the button you just pressed keeps the keyboard focus. */
+function repaint(id, html) {
+  const a = document.activeElement, el = $('#' + id), d = el && el.contains(a) && a !== el ? a.dataset : null; paint(id, html); if (!d) return;
+  const n = [...el.querySelectorAll('[data-act],[data-chg]')].find(e => e.dataset.act === d.act && e.dataset.chg === d.chg && e.dataset.k === d.k && e.dataset.id === d.id); if (n) n.focus({ preventScroll: true });
+}
+/* The number on the bell, without redrawing the page. */
+function bellPaint() {
+  const b = $('.top [data-act=bell]'), n = b ? bellCount() : 0, t = $('.tabbar [href="#/dashboard"]'); if (!b) return;
+  b.innerHTML = bellIn(n); b.setAttribute('aria-label', `${tr('Notifications')}: ${n}`); icons();
+  if (t && !!n !== !!t.querySelector('.tdot')) { if (n) t.insertAdjacentHTML('beforeend', '<span class="tdot" aria-hidden="true"></span>'); else t.querySelector('.tdot').remove(); }
+}
+
 /* ---------- elderly-mode helpers ---------- */
 function clearElderTimers() { (UI.et || []).forEach(clearTimeout); UI.et = []; clearInterval(UI.ei); UI.ei = 0; }
 const later = (fn, ms) => { UI.et.push(setTimeout(fn, ms)); };
@@ -2181,13 +2787,13 @@ function eDone(title, sub, tone = 'ok', icon = 'circle-check') {
 }
 function startChain() {
   const p = P(), ansI = Math.min(1, p.chain.length - 1);
-  UI.eo = { k: 'chain', i: 0, ok: false, type: null };
-  addTL(p, { src: 'system', cat: 'Help request', important: true, urgent: true, text: bi('{name} pressed URGENT HELP (from Elderly Mode).', { name: pB(p) }) }); save();
+  const tl = uid(); UI.eo = { k: 'chain', i: 0, ok: false, type: null };
+  addTL(p, { id: tl, src: 'system', cat: 'Help request', important: true, urgent: true, text: bi('{name} pressed URGENT HELP (from Elderly Mode).', { name: pB(p) }) }); save();
   speak(tr('Urgent help request sent. We are calling your family now.')); render();
   if (ansI > 0) later(() => { if (UI.eo && UI.eo.k === 'chain') { UI.eo.i = ansI; render(); } }, 2500);
   later(() => {
     if (!UI.eo || UI.eo.k !== 'chain') return;
-    UI.eo.ok = true; addTL(p, { src: 'family', who: p.chain[ansI], cat: 'Help request', text: bi('{name} answered the urgent help call and is on the way.', { name: mB(p.chain[ansI]) }) }); save();
+    UI.eo.ok = true; startLive(p, p.chain[ansI], tl, 'sos'); addTL(p, { src: 'family', who: p.chain[ansI], cat: 'Help request', text: bi('{name} answered the urgent help call and is on the way.', { name: mB(p.chain[ansI]) }) }); save();
     speak(tr('{name} is on the way', { name: mName(p.chain[ansI]) })); render();
   }, 5000);
 }
@@ -2197,7 +2803,7 @@ const greetKey = () => { const h = new Date().getHours(); return h < 12 ? 'Good 
 const findTL = id => { for (const k in S.people) { const x = S.people[k].timeline.find(t => t.id === id); if (x) return x; } };
 const A = {
   skip: () => { const m = $('#main'); if (m) m.focus(); },
-  reset: () => { if (confirm(tr('Reset all demo data?'))) { const lang = S.lang; S = seed(); S.lang = lang; S.setupDone = true; UI.vres = null; UI.wd = null; closeModal(); upd(); toast(tr('Demo data restored')); } },
+  reset: () => { if (confirm(tr('Reset all demo data?'))) { const lang = S.lang; S = upgrade(seed()); UI.sos = null; UI.rf = null; S.lang = lang; S.setupDone = true; UI.vres = null; UI.wd = null; closeModal(); upd(); toast(tr('Demo data restored')); } },
   lang: () => { S.lang = S.lang === 'ar' ? 'en' : 'ar'; upd(); if (UI.sheet === 'drawer') A.drawer(); },
   offline: () => {
     S.offline = !S.offline;
@@ -2225,21 +2831,22 @@ const A = {
     modal(`<div class="row sb"><h2 style="margin:0">${tr('Who are you caring for?')}</h2><button class="ibtn" data-act="close" aria-label="${esc(tr('Close'))}">${ic('x')}</button></div>
       <div class="stack" style="margin-top:12px">${Object.values(S.people).map(x => `<button class="opt-btn ${x.id === S.profile ? 'on' : ''}" aria-pressed="${x.id === S.profile}" data-act="pickProfile" data-k="${x.id}"><span class="av">${et(x.initials)}</span><span><strong>${esc(pName(x))}</strong><br><span class="small muted">${et(x.rel)} · ${tr('{n} years', { n: x.age })}</span></span>${x.id === S.profile ? ic('check') : ''}</button>`).join('')}</div>`);
   },
-  pickProfile: d => { S.profile = d.k; UI.sms = []; UI.vres = null; UI.wd = null; closeModal(); upd(); },
+  pickProfile: d => { S.profile = d.k; UI.msel = null; UI.sms = []; UI.vres = null; UI.wd = null; closeModal(); upd(); },
   bell: () => {
     const rows = [P(), ...Object.values(S.people).filter(x => x !== P())].flatMap(p => needsYou(p).map(i => ({ i, p })));
     modal(`<div class="row sb"><h2 style="margin:0">${tr('Notifications')}</h2><button class="ibtn" data-act="close" aria-label="${esc(tr('Close'))}">${ic('x')}</button></div>
       <p class="demo-tag">${tr('Demo mode: no real calls or messages are sent')}</p><ul class="list">${rows.map(({ i, p }) => `<li class="stack"><span><strong>${esc(pName(p))}</strong> · <span class="small muted">${i.t ? rel(i.t) : ''}</span><br><strong>${esc(i.head)}</strong></span><div>${
-        i.kind === 'alert' ? handleBtn(i.x) : i.kind === 'voice' ? `<button class="btn sm pri" data-act="goVoice" data-k="${p.id}">${ic('languages')} ${tr('Check translation')}</button>`
-        : i.kind === 'rx' ? `<button class="btn sm pri" data-act="goTo" data-k="${p.id}" data-h="#/health/meds">${ic('pill')} ${tr('Open medications')}</button>` : `<button class="btn sm pri" data-act="goTo" data-k="${p.id}" data-h="#/health/checkin">${ic('clipboard-check')} ${tr('Do the check-in')}</button>`}</div></li>`).join('')}
+        i.kind === 'alert' ? handleBtn(i.x) + (i.x.trend ? ` <button class="btn sm" data-act="trendGo" data-k="${p.id}" data-id="${i.x.id}">${ic('activity')} ${tr(trendGo(i.x)[1])}</button>` : '') : i.kind === 'voice' ? `<button class="btn sm pri" data-act="goVoice" data-k="${p.id}">${ic('languages')} ${tr('Check translation')}</button>`
+        : i.kind === 'refill' ? `<button class="btn sm pri" data-act="goTo" data-k="${p.id}" data-h="#/health/refills">${ic('shopping-bag')} ${tr('See the refill')}</button>` : i.kind === 'rx' ? `<button class="btn sm pri" data-act="goTo" data-k="${p.id}" data-h="#/health/meds">${ic('pill')} ${tr('Open medications')}</button>` : `<button class="btn sm pri" data-act="goTo" data-k="${p.id}" data-h="#/health/checkin">${ic('clipboard-check')} ${tr('Do the check-in')}</button>`}</div></li>`).join('')}
       ${!rows.length ? `<li class="muted">${tr('No pending notifications')}</li>` : ''}</ul>`);
   },
   goTo: d => { S.profile = d.k; save(); closeModal(); if (location.hash === d.h) render(); else location.hash = d.h; },
+  trendGo: d => { const x = findTL(d.id); if (!x) return; if (VMETA[x.tk]) UI.vt = x.tk; A.goTo({ k: d.k, h: '#/health/' + trendGo(x)[0] }); },
   goVoice: d => { S.profile = d.k; save(); closeModal(); if (location.hash === '#/voice') render(); else location.hash = '#/voice'; },
   close: closeModal,
   handle: d => {
     const x = findTL(d.id); if (!x) return;
-    const p = findP(d.id), outs = OUTS[x.cat] || OUTS._, h = x.handled || {};
+    const p = findP(d.id), outs = x.trend ? ['doctor', 'visit', 'other'] : OUTS[x.cat] || OUTS._, h = x.handled || {};
     modal(`<form data-form="handle" class="stack"><input type="hidden" name="id" value="${x.id}">
       <div class="row sb"><h2 style="margin:0">${ic('hand')} ${tr("I'm handling it")}</h2><button type="button" class="ibtn" data-act="close" aria-label="${esc(tr('Close'))}">${ic('x')}</button></div>
       <p class="small muted">${esc(pName(p))} · ${esc(tr(x.cat))} · ${rel(x.t)}</p><p>${et(x.text)}</p>
@@ -2247,6 +2854,7 @@ const A = {
         ${outs.map(k => `<label class="opt"><input type="radio" name="outcome" value="${k}" ${h.outcome === k ? 'checked' : ''}> ${esc(outLabel(k, p))}</label>`).join('')}
         <label class="opt"><input type="radio" name="outcome" value="" ${!h.outcome ? 'checked' : ''}> ${tr('Not yet — just letting everyone know')}</label></fieldset>
       <div><label for="hnote">${tr('Note (optional)')}</label><textarea id="hnote" name="note">${esc(h.note || '')}</textarea></div>
+      ${x.trend ? '' : `<label class="opt"><input type="checkbox" name="live" ${h.by !== me() || (p.lives || {})[me()] ? 'checked' : ''}> ${tr('Share my live location with the family until this is resolved')}</label>`}
       <p class="small muted">${tr('Everyone in the family will see that you are handling it.')}</p>
       <button class="btn pri">${ic('check')} ${tr("I'm handling it")}</button></form>`);
   },
@@ -2271,7 +2879,7 @@ const A = {
   apNext: () => { apRead(); UI.aw.step++; render(); window.scrollTo(0, 0); },
   apPrev: () => { UI.aw.step--; render(); },
   apFinish: () => { const p = P(), w = UI.aw, t = apWhen(w); p.appts.push({ id: uid(), t, doctor: w.doctor || tr('Doctor'), spec: w.kind ? tr(w.kind) : '', place: w.place, with: w.who || '', rem: w.rem, notes: '' }); w.t = t; w.step = 4; if (w.who) addTL(p, { src: 'family', who: me(), cat: 'Appointment', text: bi('{name} will accompany to {doctor} on {date}.', { name: mB(w.who), doctor: w.doctor, date: bD(t) }) }); save(); render(); toast(tr('Appointment added — reminders scheduled')); },
-  tkDone: d => { const tk = P().tasks.find(x => x.id === d.id); tk.done = true; if (tk.rotate) { const fam = famMembers().map(m => m.id); P().tasks.push({ ...tk, id: uid(), done: false, due: tk.due + 7 * D, who: fam[(fam.indexOf(tk.who) + 1) % fam.length] }); toast(tr('Done — next week assigned to the next person')); } else toast(tr('Done')); upd(); },
+  tkDone: d => { const od = P().orders.find(x => x.task === d.id); if (od) return gotSheet(od); const tk = P().tasks.find(x => x.id === d.id); tk.done = true; if (tk.rotate) { const fam = famMembers().map(m => m.id); P().tasks.push({ ...tk, id: uid(), done: false, due: tk.due + 7 * D, who: fam[(fam.indexOf(tk.who) + 1) % fam.length] }); toast(tr('Done — next week assigned to the next person')); } else toast(tr('Done')); upd(); },
   tkUndo: d => { P().tasks.find(x => x.id === d.id).done = false; upd(); },
   tkTake: d => { const tk = P().tasks.find(x => x.id === d.id); tk.who = me(); upd(); toast(tr('Now assigned to {name}', { name: mName(me()) })); },
   twNew: () => { UI.tw = { step: 1, title: '', day: null, dv: '', who: null, rotate: false }; render(); window.scrollTo(0, 0); },
@@ -2352,8 +2960,8 @@ const A = {
       <h2>${tr('Current medications')}</h2>${wrapT(`<table><thead><tr><th>${tr('Medication')}</th><th>${tr('Dose')}</th><th>${tr('Times')}</th><th>${tr('Prescribed by')}</th></tr></thead><tbody>${p.meds.map(m => `<tr><td>${et(m.name)}</td><td>${et(m.dose)}</td><td>${m.times.join(tr(', '))}</td><td>${et(m.by)}</td></tr>`).join('')}</tbody></table>`)}
       <h2>${tr('Vitals (last 30 days)')}</h2><table><tbody><tr><td>${tr('Systolic BP')}</td><td>${esc(st(bp, 'v'))} ${mmhg}</td></tr><tr><td>${tr('Diastolic BP')}</td><td>${esc(st(bp, 'v2'))} ${mmhg}</td></tr><tr><td>${tr('Blood sugar')}</td><td>${esc(st(sg, 'v'))} ${tr('mg/dL')}</td></tr><tr><td>${tr('Out-of-range readings')}</td><td>${bp.filter(r => outOfRange(p, 'bp', r)).length + sg.filter(r => outOfRange(p, 'sugar', r)).length}</td></tr></tbody></table>
       <h2>${tr('Wellbeing')}</h2><p>${esc(tr('Check-ins: {n} · Avg sleep {h} h · Avg mood {m}/5', { n: cis.length, h: avg(sl.map(c => c.sleep)).toFixed(1), m: avg(cis.map(c => c.mood)).toFixed(1) }))}</p>
-      <h2>${tr('Notable observations')}</h2><ul>${p.timeline.filter(x => x.t > from && (x.important || x.cat === 'Health concern')).slice(0, 6).map(x => `<li>${fD(x.t)}: ${et(x.text)}</li>`).join('') || `<li>${tr('None')}</li>`}</ul>
-      <h2>${tr('Questions for the doctor')}</h2><textarea aria-label="${esc(tr('Questions for the doctor'))}" placeholder="${esc(tr('Add questions before printing…'))}"></textarea>
+      <h2>${tr('Notable observations')}</h2><ul>${p.timeline.filter(x => x.t > from && !x.trend && (x.important || x.cat === 'Health concern')).slice(0, 6).map(x => `<li>${fD(x.t)}: ${et(x.text)}</li>`).join('') || `<li>${tr('None')}</li>`}</ul>
+      ${sumFlags(p)}<h2>${tr('Questions for the doctor')}</h2><textarea aria-label="${esc(tr('Questions for the doctor'))}" placeholder="${esc(tr('Add questions before printing…'))}"></textarea>
       <p class="small muted">${tr('Generated by Ma3kom from family-entered data. Not a diagnosis.')}</p></div>`);
   },
   print: () => window.print(),
@@ -2363,16 +2971,46 @@ const A = {
   dose: d => {
     const p = P(); p.doses[d.k] = d.v; (p.doseBy || (p.doseBy = {}))[d.k] = { by: me(), tm: hhmm(now()) };
     const m = p.meds.find(x => x.id === d.k.split('|')[1]);
-    if (d.v === 'taken') { m.qty = Math.max(0, m.qty - 1); toast(tr('{med} marked as taken', { med: tx(m.name) })); }
+    if (d.v === 'taken') { usePill(m); toast(tr('{med} marked as taken', { med: tx(m.name) })); }
     else { p.notified[d.k] = 1; addTL(p, { src: 'system', cat: 'Medication', important: true, dose: d.k, med: m.name, tm: d.k.split('|')[2], text: bi('Missed dose: {med} ({time}). {a} and {b} notified.', { med: m.name, time: d.k.split('|')[2], a: mB(p.chain[0]), b: mB(p.chain[1] || p.chain[0]) }) }); toast(tr('Family notified about missed dose'), 'bad'); }
     upd();
   },
   remSheet: () => remSheet(),
   medSheet: () => medSheet(),
-  doseUndo: d => { const p = P(); delete p.doses[d.k]; const m = p.meds.find(x => x.id === d.k.split('|')[1]); if (m) m.qty++; upd(); toast(tr('Undone')); },
-  doseAll: d => { const p = P(), H = x => +x.tm.slice(0, 2), f = { Morning: x => H(x) < 12, Afternoon: x => H(x) >= 12 && H(x) < 17, Evening: x => H(x) >= 17 }[d.g]; todayDoses(p).filter(x => x.st !== 'taken' && f(x)).forEach(x => { p.doses[x.key] = 'taken'; x.m.qty = Math.max(0, x.m.qty - 1); }); addTL(p, { src: 'family', who: me(), cat: 'Medication', text: bi('{name} marked all {g} doses as given.', { name: mB(me()), g: d.g.toLowerCase() }) }); upd(); toast(tr('Done')); },
+  doseUndo: d => { const p = P(); delete p.doses[d.k]; const m = p.meds.find(x => x.id === d.k.split('|')[1]); if (m) usePill(m, true); upd(); toast(tr('Undone')); },
+  doseAll: d => { const p = P(), H = x => +x.tm.slice(0, 2), f = { Morning: x => H(x) < 12, Afternoon: x => H(x) >= 12 && H(x) < 17, Evening: x => H(x) >= 17 }[d.g]; todayDoses(p).filter(x => x.st !== 'taken' && f(x)).forEach(x => { p.doses[x.key] = 'taken'; usePill(x.m); }); addTL(p, { src: 'family', who: me(), cat: 'Medication', text: bi('{name} marked all {g} doses as given.', { name: mB(me()), g: d.g.toLowerCase() }) }); upd(); toast(tr('Done')); },
   cwDone: () => { UI.cws = false; location.hash = '#/dashboard'; },
-  refill: d => { const p = P(), m = p.meds.find(x => x.id === d.id); addTL(p, { src: 'family', who: me(), cat: 'Medication', text: bi('Refill requested for {med}. Pharmacy pick-up added to tasks.', { med: m.name }) }); p.tasks.push({ id: uid(), title: bi('Pick up {med} refill', { med: m.name }), who: 'm2', due: now() + D, done: false, rotate: false }); upd(); toast(tr('Refill requested')); },
+  /* refills: one tap sends the order; the task, the count and the prescription follow by themselves */
+  rfMore: () => { const p = P(); if (!UI.rf || UI.rf.pid !== p.id) UI.rf = { pid: p.id, on: {} }; UI.rf.more = true; paint('rf-top', refillTop(p, refillPlan(p))); },
+  rfSet: () => rfSetSheet(),
+  refill: () => {
+    const p = P(), pl = refillPlan(p), s = pl.s; if (!can('family') || !pl.pick.length) return;
+    const names = jn(pl.pick.map(r => r.m.name)), id = uid(), task = uid(), tl = uid();
+    p.orders.unshift({ id, ph: s.shop.id, by: me(), who: s.who, t: now(), task, tl, items: pl.pick.map(r => ({ id: r.m.id, n: packOf(r.m, s.days), nw: r.nw ? 1 : 0 })) });
+    pl.pick.forEach(r => { if (r.m.rx) r.m.rx.left--; });
+    addTL(p, { id: tl, src: 'family', who: me(), cat: 'Medication', text: bi('Refill ordered from {ph}: {meds}. {name} picks it up.', { ph: s.shop.name, meds: names, name: mB(s.who) }) });
+    p.tasks.push({ id: task, title: bi('Pick up the refill: {meds}', { meds: names }), who: s.who, due: at(1, 17), done: false, rotate: false });
+    UI.rf = null; upd(); window.scrollTo(0, 0); toastAct(tr('Refill sent to {ph}', { ph: s.shop.name }), tr('Undo'), () => A.refillNo({ id }));
+  },
+  refillGot: d => { const o = P().orders.find(x => x.id === d.id); if (o) gotSheet(o); },
+  refillNo: d => {
+    const p = P(), o = p.orders.find(x => x.id === d.id); document.querySelectorAll('.toast-act').forEach(e => e.remove()); if (!o) return;
+    const meds = o.items.map(i => p.meds.find(x => x.id === i.id)).filter(Boolean); meds.forEach(m => { if (m.rx) m.rx.left++; });
+    p.tasks = p.tasks.filter(x => x.id !== o.task); p.orders = p.orders.filter(x => x !== o);
+    if (now() - o.t < MIN) p.timeline = p.timeline.filter(x => x.id !== o.tl); else addTL(p, { src: 'family', who: me(), cat: 'Medication', text: bi('{name} cancelled the refill: {meds}.', { name: mB(me()), meds: jn(meds.map(m => m.name)) }) });
+    upd(); toast(tr('Order cancelled'));
+  },
+  pillSheet: d => { const m = P().meds.find(x => x.id === d.id); if (m) pillSheet(m, d.k); },
+  stp: d => { const e = document.getElementById(d.id); if (!e) return; e.value = Math.min(+e.max, Math.max(+e.min, (Math.round(+e.value) || 0) + +d.k)); e.dispatchEvent(new Event('input', { bubbles: true })); },
+  rxAsk: d => {
+    const p = P(), l = d.k.split(',').map(id => p.meds.find(m => m.id === id)).filter(m => m && m.rx); if (!l.length) return;
+    const doc = l[0].by, v = visitFor(p, l[0]), busy = new Set(p.orders.flatMap(o => o.items.map(i => i.id))), meds = jn(l.map(m => m.name)), ok = v && l.every(m => busy.has(m.id) || v.t < supply(p, m).need);
+    if (ok) {
+      const add = bi('Ask for a new prescription: {meds}.', { meds }), n = v.notes;
+      v.notes = n ? { en: txl(n, 'en') + ' ' + add.en, ar: txl(n, 'ar') + ' ' + add.ar } : add; l.forEach(m => { m.rx.ask = { visit: v.id }; });
+    } else { const id = uid(); p.tasks.push({ id, title: bi('Ask {doc} for a new prescription: {meds}', { doc, meds }), who: refillSet(p).who, due: at(1, 12), done: false, rotate: false }); l.forEach(m => { m.rx.ask = { task: id }; }); }
+    upd(); toast(ok ? tr('Added to the visit on {date}', { date: fD(v.t) }) : tr('Task added for {name}', { name: mName(refillSet(p).who) }));
+  },
   /* elderly mode */
   listen: () => {
     const p = P(), ds = todayDoses(p), over = ds.find(d => d.st === 'missed' || d.st === 'due'), up = ds.find(d => d.st === 'upcoming');
@@ -2385,7 +3023,7 @@ const A = {
       if (p.lastTook && ymd(p.lastTook) === ymd(now())) return eDone(tr('Already recorded ✓ at {time}', { time: fT(p.lastTook) }), tr('No need to press again.'), 'info', 'circle-check');
       return eDone(tr('No medicine is due right now.'), tr('We will remind you when it is time.'), 'info', 'info');
     }
-    d.forEach(x => { p.doses[x.key] = 'taken'; x.m.qty = Math.max(0, x.m.qty - 1); });
+    d.forEach(x => { p.doses[x.key] = 'taken'; usePill(x.m); });
     p.lastTook = now();
     addTL(p, { src: 'family', who: null, cat: 'Medication', text: bi('{name} confirmed taking: {meds}.', { name: pB(p), meds: jn(d.map(x => x.m.name)) }) }); save();
     eDone(tr('Well done!'), tr('Your family can see you took it.'));
@@ -2422,13 +3060,13 @@ const A = {
     const target = d.k === 'helper' ? '#/h' : '#/dashboard';
     if (location.hash !== target) location.hash = target; else render();
   },
-  signOut: () => { clearElderTimers(); UI.eo = null; S.signedIn = false; S.asElder = false; closeModal(); save(); location.hash = '#/dashboard'; render(); },
+  signOut: () => { clearElderTimers(); UI.sos = null; UI.here = null; UI.pick = null; UI.msel = null; UI.eo = null; S.signedIn = false; S.asElder = false; closeModal(); save(); location.hash = '#/dashboard'; render(); },
   openElder: () => { UI.elderFrom = location.hash && !location.hash.startsWith('#/elder') ? location.hash : '#/dashboard'; closeModal(); location.hash = '#/elder'; },
   elderExit: () => { if (S.asElder) return A.signOut(); clearElderTimers(); UI.eo = null; location.hash = UI.elderFrom || '#/elderinfo'; UI.elderFrom = null; },
   sms: d => {
     const p = P(), r = { 1: 'Thank you, your medicine has been recorded ✓', 2: 'We will remind you in 30 minutes', 9: 'Your family has been notified. Someone will call you now.' }[d.k];
     UI.sms = [...(UI.sms || []), { me: true, t: d.k }, { me: false, t: r }];
-    if (d.k === '1') { todayDoses(p).filter(x => x.st === 'due' || x.st === 'missed').forEach(x => { p.doses[x.key] = 'taken'; }); p.lastTook = now(); }
+    if (d.k === '1') { todayDoses(p).filter(x => x.st === 'due' || x.st === 'missed').forEach(x => { p.doses[x.key] = 'taken'; usePill(x.m); }); p.lastTook = now(); }
     if (d.k === '9') addTL(p, { src: 'system', cat: 'Help request', important: true, urgent: true, text: bi('{name} asked for help by SMS (basic phone).', { name: pB(p) }) });
     upd();
   },
@@ -2450,6 +3088,43 @@ const A = {
       <div class="row noprint" style="justify-content:center"><button class="btn pri" data-act="print">${ic('printer')} ${tr('Print')}</button><button class="btn" data-act="close">${tr('Close')}</button></div></div>`);
     if (typeof qrcode !== 'undefined') { const q = qrcode(0, 'M'); q.addData(pubURL(p.id)); q.make(); $('#qr2').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2 }); }
   },
+  /* nearby care map */
+  mapAll: () => { UI.mf = {}; UI.msel = UI.mx = null; mapPaint(true); },
+  mapF: d => { const m = UI.mf || (UI.mf = {}); m[d.k] = !m[d.k]; UI.msel = UI.mx = null; mapPaint(true); },
+  mapSel: d => mapPick(d.id),
+  mapGo: d => { UI.mx = d.id; closeModal(); if (lastRoute !== 'map') return; UI.msel = d.id; UI.pick = null; mapPaint(); mapPick(d.id); },
+  mapFind: () => modal(`${sheetTop(tr('Find a place'))}<div class="mfind"><div class="wz-in">${ic('search')}<input id="mq" type="search" autocomplete="off" aria-label="${esc(tr('Find a place'))}" placeholder="${esc(tr('Name of a hospital, center or pharmacy'))}"></div><ul class="mlist" id="mq-l" aria-live="polite">${mapHits('')}</ul></div>`),
+  mapZoom: d => { if (GL) GL.easeTo({ zoom: GL.getZoom() + +d.k, offset: [0, -mapCover() / 2], duration: 250 }); },
+  mapHome: () => { UI.here = UI.geo = UI.pick = UI.msel = UI.mx = null; mapPaint(true); },
+  mapNoPick: () => { UI.pick = UI.geo = null; mapPaint(); },
+  /* Exact position first, then the rough one. If the browser cannot or may not tell, the person taps the map instead. */
+  mapMe: () => {
+    if (UI.geo) return;
+    const run = UI.geo = {}, on = () => UI.geo === run, stop = why => { if (!on()) return; UI.geo = null; UI.pick = why; UI.msel = null; mapPaint(); };
+    if (!window.isSecureContext) return stop('http'); if (!navigator.geolocation) return stop('lost');
+    const ok = g => { if (!on()) return; const rough = g.coords.accuracy > 1500; Object.assign(UI, { geo: null, msel: null, mx: null, pick: rough ? 'rough' : null, hereBy: rough ? 'rough' : 'gps', here: [+g.coords.latitude.toFixed(5), +g.coords.longitude.toFixed(5)] }); mapPaint(true); };
+    const ask = (exact, no) => navigator.geolocation.getCurrentPosition(ok, no, { enableHighAccuracy: exact, timeout: exact ? 8000 : 10000, maximumAge: exact ? 30000 : 300000 });
+    mapPaint(); ask(true, e => e.code === 1 ? stop('denied') : on() && ask(false, e2 => stop(e2.code === 1 ? 'denied' : 'lost')));
+    setTimeout(() => { if (on() && !UI.pick) { UI.pick = 'wait'; mapPaint(); } }, 6000); // nobody answered the browser's question yet
+  },
+  liveStop: () => { const p = P(); if (p.lives) delete p.lives[me()]; log('Stopped sharing live location'); save(); if (lastRoute === 'map') mapLive(); else render(); },
+  sosAsk: () => {
+    const p = P(), names = sosChain(p).map(mName);
+    modal(`<div class="sh-h"><h2>${tr('SOS')}</h2><button class="ibtn" data-act="closeSheet" aria-label="${esc(tr('Close'))}">${ic('x')}</button></div>${demoTag()}
+      <div class="sos-sheet"><a class="hs-911 big" href="tel:911">${ic('phone-call')}<span>${tr('Call 911 now')}<small>${tr('Ambulance, police, fire')}</small></span></a>
+      ${names.length ? `<button type="button" class="hs-fam" data-act="sosGo">${ic('siren')}<span>${tr('Alert the family')}<small>${esc(tr('We call {names} until someone answers.', { names: names.join(tr(', ')) }))}</small></span></button>` : ''}
+      <button type="button" class="wz-go ghost" data-act="closeSheet">${tr('Cancel')}</button></div>`);
+  },
+  sosGo: () => {
+    const p = P(), chain = sosChain(p), nurse = isNurse(); if (!chain.length || sosNow()) return closeModal();
+    const o = UI.sos = { pid: p.id, by: me(), chain, i: 0, ok: false }, ans = Math.min(1, chain.length - 1), tl = uid();
+    addTL(p, { id: tl, src: nurse ? 'professional' : 'family', who: me(), cat: 'Help request', urgent: true, important: true, text: bi('SOS from {name}. Calling the family now.', { name: mB(me()) }) });
+    log('Pressed SOS'); closeModal(); upd(); window.scrollTo(0, 0);
+    const step = fn => () => { if (S.people[o.pid] !== p) return; fn(); save(); if (sosNow() === o) paint('sos-live', sosLive()); };
+    if (ans > 0) setTimeout(step(() => { o.i = ans; }), 2500);
+    setTimeout(step(() => { o.ok = true; startLive(p, chain[ans], tl, 'sos'); addTL(p, { src: 'family', who: chain[ans], cat: 'Help request', text: bi('{name} answered the urgent help call and is on the way.', { name: mB(chain[ans]) }) }); }), ans > 0 ? 5000 : 2500);
+  },
+  sosEnd: () => { UI.sos = null; paint('sos-live', ''); },
   pubAuth: () => { UI.auth = true; const pp = S.people[location.hash.slice(4)]; S.log.unshift({ t: now(), who: 'm5', role: 'professional', what: lt('Opened full record via QR', pp || P()) }); save(); render(); },
   pubLang: () => { UI.pubLang = (UI.pubLang || 'ar') === 'ar' ? 'en' : 'ar'; render(); },
   hakeem: () => { UI.imports = [bi('Prescription: Metformin 850 mg tablet — Dr. Sami Haddad'), bi('Lab result: HbA1c 7.4% ({date})', { date: bS(at(-5, 9)) })]; render(); },
@@ -2509,11 +3184,11 @@ const A = {
   },
   hGive: d => {
     const p = P(), m = p.meds.find(x => x.id === d.k.split('|')[1]); if (!m) return;
-    p.doses[d.k] = 'taken'; m.qty = Math.max(0, m.qty - 1); (p.doseBy || (p.doseBy = {}))[d.k] = { by: me(), tm: hhmm(now()) };
+    p.doses[d.k] = 'taken'; usePill(m); (p.doseBy || (p.doseBy = {}))[d.k] = { by: me(), tm: hhmm(now()) };
     addTL(p, { src: 'helper', who: me(), cat: 'Medication', text: bi('{name} gave {med} ({time}).', { name: mB(me()), med: m.name, time: d.k.split('|')[2] }) });
     upd(); toast(ht('{med} given ✓', { med: htx(m.name) }));
   },
-  hUndo: d => { const p = P(); delete p.doses[d.k]; const m = p.meds.find(x => x.id === d.k.split('|')[1]); if (m) m.qty++; upd(); toast(ht('Undone')); },
+  hUndo: d => { const p = P(); delete p.doses[d.k]; const m = p.meds.find(x => x.id === d.k.split('|')[1]); if (m) usePill(m, true); upd(); toast(ht('Undone')); },
   hGiveAll: d => { todayDoses(P()).filter(x => x.st !== 'taken' && x.tm === d.k).forEach(x => A.hGive({ k: x.key })); },
   hMeal: d => { const c = UI.hci; c.meals = c.meals.includes(d.k) ? c.meals.filter(x => x !== d.k) : [...c.meals, d.k]; render(); },
   hCiEdit: () => { const p = P(), d = UI.hcd, last = p.checkins.at(-1); if (last && last.by === me() && ymd(last.t) === ymd(now())) p.checkins.pop(); UI.hci = { meals: ['Breakfast', 'Lunch', 'Dinner'].slice(0, d.meals), mood: d.mood, unusual: d.unusual, obs: d.obs || '', step: 0 }; UI.hcd = null; save(); render(); },
@@ -2524,7 +3199,7 @@ const A = {
     log('Raised an emergency'); save(); render();
     const ans = Math.min(1, p.chain.length - 1);
     if (ans > 0) later(() => { if (UI.hsos) { UI.hsos.i = ans; render(); } }, 2500);
-    later(() => { if (!UI.hsos) return; UI.hsos.ok = true; addTL(p, { src: 'family', who: p.chain[ans], cat: 'Help request', text: bi('{name} answered the urgent help call and is on the way.', { name: mB(p.chain[ans]) }) }); save(); render(); }, ans > 0 ? 5000 : 2500);
+    later(() => { if (!UI.hsos) return; UI.hsos.ok = true; startLive(p, p.chain[ans], UI.hsos.tl, 'sos'); addTL(p, { src: 'family', who: p.chain[ans], cat: 'Help request', text: bi('{name} answered the urgent help call and is on the way.', { name: mB(p.chain[ans]) }) }); save(); render(); }, ans > 0 ? 5000 : 2500);
   },
   hSosWhat: d => {
     const o = UI.hsos, x = o && P().timeline.find(t => t.id === o.tl); if (!o || !x) return;
@@ -2605,15 +3280,44 @@ const F = {
     const first = !x.handled;
     x.handled = { by: me(), t: now(), outcome: v.outcome || '', note: (v.note || '').trim() };
     if (v.outcome === 'late' && x.dose && p.doses[x.dose] !== 'taken') { /* apply the outcome: dose recorded as taken (late) */
-      p.doses[x.dose] = 'taken'; const m = p.meds.find(y => y.id === x.dose.split('|')[1]); if (m) m.qty = Math.max(0, m.qty - 1);
+      p.doses[x.dose] = 'taken'; const m = p.meds.find(y => y.id === x.dose.split('|')[1]); if (m) usePill(m);
     }
     if (first) addTL(p, { src: 'family', who: me(), cat: x.cat, text: bi('{name} is handling: {what}', { name: mB(me()), what: x.text }) });
+    if (v.outcome) endLive(p, x.id); else if (v.live) startLive(p, me(), x.id, 'handle'); else endLive(p, x.id, me());
     if (v.outcome) addTL(p, { src: 'family', who: me(), cat: x.cat, text: bi('{name} resolved an alert: {out}', { name: mB(me()), out: B(OUTL[outKey(v.outcome, p)]) }) });
     closeModal(); upd(); toast(tr('Everyone can see you are handling it'));
   },
+  pills: v => {
+    const p = P(), m = p.meds.find(x => x.id === v.id); if (!m) return closeModal();
+    if (v.qty != null) {
+      const n = Math.max(0, Math.round(+v.qty || 0)), nw = newDose(p, m), was = m.qty;
+      if (nw && n) { p.rxChange.filled = now(); m.dose = p.rxChange.newDose; } // the new pills are at home: from now on only they count
+      if (!nw || n) { m.qty = n; m.over = 0; if (nw || n !== was) addTL(p, { src: isNurse() ? 'professional' : 'family', who: me(), cat: 'Medication', text: bi('{name} counted the pills: {med}, {n} left.', { name: mB(me()), med: m.name, n }) }); }
+      if (v.per) m.per = Math.max(1, Math.round(+v.per) || 1);
+    }
+    if (v.rxf) { const u = v.until ? new Date(v.until + 'T12:00').getTime() : at(90, 12), old = m.rx || {}, left = Math.max(0, Math.round(+v.left || 0)); m.rx = v.rx ? { left, until: u, ...(old.ask && left <= old.left ? { ask: old.ask } : {}) } : null;
+      const tk = old.ask && !(m.rx && m.rx.ask) && p.tasks.find(t => t.id === old.ask.task); if (tk && !p.meds.some(x => x.rx && x.rx.ask && x.rx.ask.task === tk.id)) tk.done = true; } // asked and answered
+    closeModal(); upd(); toast(tr('Saved'));
+  },
+  got: v => {
+    const p = P(), o = p.orders.find(x => x.id === v.id); if (!o) return closeModal();
+    const got = [];
+    o.items.forEach(i => {
+      const m = p.meds.find(x => x.id === i.id), n = Math.max(0, Math.round(+v['n_' + i.id] || 0)); if (!m) return;
+      if (!n) { if (m.rx) m.rx.left++; return; } // it did not come, so it goes back on the list
+      if (i.nw && newDose(p, m)) { m.qty = n; m.dose = p.rxChange.newDose; p.rxChange.filled = now(); } else m.qty += n;
+      m.over = 0; got.push({ m, n });
+    });
+    const tk = p.tasks.find(x => x.id === o.task), cost = Math.round((+v.cost || 0) * 1000) / 1000, meds = jn(got.map(g => g.m.name)); if (tk) tk.done = true;
+    p.orders = p.orders.filter(x => x !== o);
+    if (got.length) addTL(p, { src: 'family', who: me(), cat: 'Medication', text: bi('Refill collected: {meds}.', { meds: jn(got.map(g => ({ en: `${txl(g.m.name, 'en')} (${g.n})`, ar: `${txl(g.m.name, 'ar')} (${g.n})` }))) }) });
+    if (cost > 0) p.costs.push({ id: uid(), title: got.length ? bi('Pharmacy: {meds}', { meds }) : B('Pharmacy'), amt: cost, by: me(), t: now() });
+    closeModal(); upd(); toast(tr(got.length ? 'Pill count updated' : 'Nothing came, so the count stays the same'));
+  },
+  rfset: v => { const p = P(); p.refill = { who: v.who, lead: +v.lead, days: +v.days, ph: v.ph }; closeModal(); upd(); toast(tr('Saved')); },
   shares: v => { const p = P(); p.shares = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Math.max(0, +x || 0)])); p.split = 'custom'; upd(); toast(tr('Shares saved')); },
   appt: (v, f) => { const [y, mo, da] = v.d.split('-').map(Number), [h, mi] = v.tm.split(':').map(Number); P().appts.push({ id: uid(), t: new Date(y, mo - 1, da, h, mi).getTime(), doctor: v.doctor, spec: v.spec, place: v.place, with: v.with, rem: '1 day before', notes: '' }); f.reset(); upd(); toast(tr('Appointment added — reminders scheduled')); },
-  med: (v, f) => { P().meds.push({ id: uid(), name: v.name, dose: v.dose, times: v.times.split(',').map(s => s.trim()).filter(Boolean), qty: +v.qty, purpose: '', ch: ['app'], by: v.by || '—' }); addTL(P(), { src: 'family', who: me(), cat: 'Medication', important: true, text: bi('New medication added: {name} {dose}. Please check it.', { name: v.name, dose: v.dose }) }); f.reset(); closeModal(); upd(); },
+  med: (v, f) => { P().meds.push({ id: uid(), name: v.name, dose: v.dose, times: v.times.split(',').map(s => s.trim()).filter(Boolean), qty: +v.qty, per: Math.max(1, Math.round(+v.per) || 1), purpose: '', ch: ['app'], by: v.by || '—', rx: null }); addTL(P(), { src: 'family', who: me(), cat: 'Medication', important: true, text: bi('New medication added: {name} {dose}. Please check it.', { name: v.name, dose: v.dose }) }); f.reset(); closeModal(); upd(); },
   task: (v, f) => { P().tasks.push({ id: uid(), title: v.title, who: v.who, due: new Date(v.d).getTime(), done: false, rotate: !!v.rotate }); f.reset(); upd(); },
   cost: (v, f) => { P().costs.push({ id: uid(), title: v.title, amt: +v.amt, by: v.by, t: now() }); f.reset(); upd(); toast(tr('Expense added and split')); },
   req: v => {
@@ -2651,7 +3355,9 @@ const C = {
   riaya: el => { const f = el.files[0]; if (!f) return; P().reports.unshift({ id: uid(), prov: 'p1', t: now(), text: bi('Visit report uploaded from Riaya ({file}).', { file: f.name }) }); addTL(P(), { src: 'professional', who: 'm5', cat: 'Visit report', text: bi('Visit report uploaded: {file}', { file: f.name }) }); upd(); toast(tr('Visit report uploaded')); },
   medCh: el => { const m = P().meds.find(x => x.id === el.dataset.id), k = el.dataset.k; m.ch = el.checked ? [...new Set([...m.ch, k])] : m.ch.filter(x => x !== k); save(); toast(tr('Reminder channels updated')); },
   task: el => { const tk = P().tasks.find(x => x.id === el.dataset.id); tk.done = el.checked; if (tk.done && tk.rotate) { const fam = famMembers().map(m => m.id); P().tasks.push({ ...tk, id: uid(), done: false, due: tk.due + 7 * D, who: fam[(fam.indexOf(tk.who) + 1) % fam.length] }); toast(tr('Done — next week assigned to the next person')); } upd(); },
-  qrf: el => { P().qrPublic[el.dataset.k] = el.checked; upd(); },
+  rfPick: el => { const p = P(), id = el.dataset.id; if (!UI.rf || UI.rf.pid !== p.id) UI.rf = { pid: p.id, on: {} }; UI.rf.on[id] = el.checked; repaint('rf-top', refillTop(p, refillPlan(p))); },
+  rxT: el => { $('#prx-b').hidden = !el.checked; },
+  qrf: el => { P().qrPublic[el.dataset.k] = el.checked; save(); paint('qr-cap', qrCap(P())); },
   role: el => { const m = mem(el.dataset.id); m.role = el.value; log("Changed {name}'s role to {role}", { name: mB(m.id), role: B(ROLE_LABEL[el.value]) }); upd(); },
   wz: el => { wzDraft()[el.dataset.k] = el.value; if (el.dataset.k !== 'name' && el.dataset.k !== 'cond' && el.dataset.k !== 'allg') render(); },
   wzRole: el => { const d = wzDraft(), id = el.dataset.id, fam = ['caregiver', 'family'].includes(el.value); d.roles[id] = el.value; if (fam && !d.chain.includes(id)) d.chain.push(id); if (!fam) d.chain = d.chain.filter(x => x !== id); render(); },
@@ -2773,15 +3479,31 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => { const el = e.target.closest('[data-chg]'); if (el && C[el.dataset.chg]) C[el.dataset.chg](el); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
+document.addEventListener('input', e => { if (e.target.id === 'mq') paint('mq-l', mapHits(e.target.value)); });
+document.addEventListener('input', e => { // the count sheet shows the new forecast while you type
+  const f = e.target.closest && e.target.closest('[data-form=pills]'), o = $('#pf'), m = f && P().meds.find(x => x.id === f.elements.id.value);
+  if (m && o) o.innerHTML = pillLive(P(), m, Math.max(0, +f.elements.qty.value || 0), Math.max(1, Math.round(+(f.elements.per || {}).value) || perOf(m)));
+});
 window.addEventListener('hashchange', () => {
   closeModal(); UI.ciEdit = false;
   if (!location.hash.startsWith('#/elder')) { clearElderTimers(); UI.eo = null; }
   if (location.hash !== '#/h/rec' && UI.hrec !== 'rec') UI.hrec = null;
   render();
 });
+['online', 'offline'].forEach(e => window.addEventListener(e, () => { if (lastRoute === 'map' && $('#map-gl')) render(); }));
+window.addEventListener('resize', () => { if (lastRoute === 'map' && GL) mapCover(); });
+/* Every 2 seconds: people who share their location move, arrivals are written down, and a pharmacy order moves on. */
+const idle = () => { const a = document.activeElement; return !document.hidden && $('#modal').hidden && !UI.eo && UI.hrec !== 'rec' && UI.hrec !== 'busy' && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) && !location.hash.startsWith('#/e/'); };
+let beatWas = '';
 setInterval(() => {
-  const a = document.activeElement, typing = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName);
-  if (!document.hidden && $('#modal').hidden && !UI.eo && UI.hrec !== 'rec' && UI.hrec !== 'busy' && !typing && !location.hash.startsWith('#/e/')) render();
-}, 60e3);
+  if (document.hidden || !S.signedIn) return;
+  const p = P(); let n = 0; for (const q of Object.values(S.people)) n += liveNews(q) + (q.orders.length ? refillPing(q) : 0); if (n) save();
+  const l = lives(p); l.forEach(x => document.querySelectorAll(`[data-live="${x.by}"]`).forEach(e => { const t = liveTxt(p, x); if (e.textContent !== t) e.textContent = t; }));
+  if (S.role === 'helper' || location.hash.startsWith('#/e/')) return;
+  mapLive();
+  const sig = [S.profile, p.orders.map(orderStage), l.map(x => x.by + (liveF(x) >= 1))].join('|'); if (sig === beatWas) return;
+  beatWas = sig; bellPaint(); if (lastRoute === 'health/refills') repaint('rf-top', refillTop(p, refillPlan(p))); else if (lastRoute === 'dashboard' && idle()) render();
+}, 2000);
+setInterval(() => { if (!idle()) return; if (lastRoute === 'map') { escalations(); bellPaint(); } else render(); }, 60e3); // a full redraw would reload the map
 render();
 })();
