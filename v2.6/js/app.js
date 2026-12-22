@@ -1217,8 +1217,7 @@ function calGrid(p, it) {
   const off = week ? UI.calW : UI.calM;
   const prev = S.lang === 'ar' ? 'chevron-right' : 'chevron-left', next = S.lang === 'ar' ? 'chevron-left' : 'chevron-right';
   return `<section class="cg">
-    <div class="cg-top"><button class="ibtn" data-act="calNav" data-v="-1" aria-label="${esc(tr(week ? 'Previous week' : 'Previous month'))}">${ic(prev)}</button><h2>${esc(title)}</h2><button class="ibtn" data-act="calNav" data-v="1" aria-label="${esc(tr(week ? 'Next week' : 'Next month'))}">${ic(next)}</button></div>
-    <div class="nt-seg cg-v" role="group" aria-label="${esc(tr('Calendar view'))}">${[['week', 'Week'], ['month', 'Month']].map(([v, l]) => `<button type="button" class="${(UI.calV || 'week') === v ? 'on' : ''}" aria-pressed="${(UI.calV || 'week') === v}" data-act="calView" data-v="${v}">${tr(l)}</button>`).join('')}</div>
+    <div class="cg-top"><h2>${esc(title)}</h2><div class="cg-nav"><button class="ibtn" data-act="calNav" data-v="-1" aria-label="${esc(tr(week ? 'Previous week' : 'Previous month'))}">${ic(prev)}</button><button class="ibtn" data-act="calNav" data-v="1" aria-label="${esc(tr(week ? 'Next week' : 'Next month'))}">${ic(next)}</button></div><div class="nt-seg cg-v" role="group" aria-label="${esc(tr('Calendar view'))}">${[['week', 'Week'], ['month', 'Month']].map(([v, l]) => `<button type="button" class="${(UI.calV || 'week') === v ? 'on' : ''}" aria-pressed="${(UI.calV || 'week') === v}" data-act="calView" data-v="${v}">${tr(l)}</button>`).join('')}</div></div>
     <div class="cg-w" aria-hidden="true">${wk.map(w => `<span>${esc(w)}</span>`).join('')}</div>
     <div class="cg-g ${week ? 'wk' : ''}">${cells}</div>
     <div class="cg-k"><span><b class="ap"></b>${tr('Appointment')}</span><span><b class="tk"></b>${tr('Task')}</span><span><b class="ps"></b>${tr('Past visit')}</span>${off ? `<button class="linkbtn" data-act="calToday">${tr('Today')}</button>` : ''}</div>

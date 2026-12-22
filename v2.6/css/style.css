@@ -1068,3 +1068,10 @@ span.swt{display:inline-block;pointer-events:none}
 .cal-t .ap-tx{flex:1}
 .cg-v{display:flex;margin:0 auto 8px;width:max-content}.cg-v button{min-width:84px}
 .cg-g.wk .cg-d{aspect-ratio:auto;min-height:56px}
+/* V2.6b: compact calendar header: title + arrows + Week|Month pill in one row (was 2 rows) */
+.cg-top{gap:8px;margin-bottom:4px}
+.cg-top h2{flex:1;min-width:0;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cg-nav{display:flex;gap:4px}
+.cg-nav .ibtn{width:36px;height:36px;border:0}
+.cg-v{margin:0;width:auto;padding:2px;flex:none}
+.cg-v button{min-width:0;min-height:32px;padding:0 10px;font-size:.8rem}
