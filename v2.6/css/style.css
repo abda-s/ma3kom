@@ -1066,3 +1066,5 @@ span.swt{display:inline-block;pointer-events:none}
 .cal-t{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;text-decoration:none;color:var(--ink)}
 .cal-ti{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--warn-soft);color:var(--warn);flex:none}
 .cal-t .ap-tx{flex:1}
+.cg-v{display:flex;margin:0 auto 8px;width:max-content}.cg-v button{min-width:84px}
+.cg-g.wk .cg-d{aspect-ratio:auto;min-height:56px}
