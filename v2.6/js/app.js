@@ -1877,7 +1877,7 @@ const A = {
       <div class="drawer">${deviceSettings()}<button class="btn" data-act="bigText" aria-pressed="${!!S.bigText}">${ic('a-large-small')} ${tr(S.bigText ? 'Normal text size' : 'Larger text')}</button><button class="btn" data-act="theme" aria-pressed="${S.theme === 'dark'}">${ic(S.theme === 'dark' ? 'sun' : 'moon')} ${tr(S.theme === 'dark' ? 'Light theme' : 'Dark theme')}</button></div>
       ${can('settings') ? `<a class="btn" href="#/settings">${ic('sliders-horizontal')} ${tr('All settings')}</a>` : ''}
       <button class="btn" data-act="signOut">${ic('log-out')} ${tr('Sign out')}</button>
-      ${S.role === 'helper' ? '' : testPanel()}
+      ${'' /* V2.6: Test session (facilitator) panel removed */}
       <p class="small muted" style="margin-top:12px">${ic('flask-conical')} ${tr('Prototype — demo data only. No real medical data is stored or sent.')}</p>`);
     UI.sheet = 'drawer'; document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
   },
