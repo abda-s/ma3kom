@@ -686,7 +686,7 @@ Object.assign(AR, {
 'Home-care providers': 'مقدّمو الرعاية المنزلية',
 'App connections': 'ربط التطبيقات',
 'Privacy and roles': 'الخصوصية والأدوار',
-'Nurses, physio and labs': 'ممرضون وعلاج طبيعي ومختبرات',
+'Nurses, physio and labs': 'ممرضون وعلاج طبيعي ومختبرات', 'Prescriptions, reports and lab results': 'الوصفات والتقارير ونتائج المختبر',
 'Members, consent, access': 'الأعضاء والموافقة والاطلاع',
 'Check-in, escalation, alerts': 'المتابعة والتصعيد والتنبيهات',
 '1 translation to check': 'ترجمة واحدة للمراجعة',
@@ -1186,24 +1186,28 @@ function apWhen(w) {
   const [h, m] = tm.split(':').map(Number); d.setHours(h, m, 0, 0); return d.getTime();
 }
 function vAppts(sub) {
-  const p = P(); sub = ['docs', 'past'].includes(sub) ? sub : 'appt';
+  const p = P(); sub = ['past'].includes(sub) ? sub : 'appt';
   if (UI.aw) return apWizard();
   const up = p.appts.filter(a => !a.past).sort((a, b) => a.t - b.t), past = p.appts.filter(a => a.past).sort((a, b) => b.t - a.t);
   if (UI.apd) { const a = p.appts.find(x => x.id === UI.apd.id); if (a) return apDetail(a); UI.apd = null; }
-  const tabs = segTabs('appts', sub === 'appt' ? '' : sub, [['', 'Appointments', 'calendar-days'], ['docs', 'Documents', 'file-text'], ['past', 'Past visits', 'history']]);
+  const tabs = segTabs('appts', sub === 'appt' ? '' : sub, [['', 'Appointments', 'calendar-days'], ['past', 'Past visits', 'history']]);
   let body = '';
   if (sub === 'appt') body = `<div class="wz">${up[0] ? apRow(up[0], true) : `<p class="muted">${tr('None scheduled')}</p>`}
     ${up.length > 1 ? `<p class="bn-sec"><span>${tr('Coming up')}</span></p>${up.slice(1).map(a => apRow(a)).join('')}` : ''}</div>${wzFoot(`<button class="wz-go" data-act="apAdd">${ic('plus')} ${tr('Add appointment')}</button>`)}`;
-  if (sub === 'docs') {
-    const docs = p.docs || (p.docs = [{ n: 'Lab results', d: at(-26, 12), by: 'm2' }, { n: 'Eye check report', d: at(-57, 12), by: 'm1' }, { n: 'Prescription', d: at(-95, 12), by: 'm1' }]);
-    body = `<div class="wz"><section class="dup"><span class="ve-i">${ic('upload')}</span><h2>${tr('Add a prescription or report')}</h2><p>${tr('Take a photo or choose a file.')}</p><label class="wz-go">${ic('plus')} ${tr('Add photo or file')}<input type="file" accept="image/*,.pdf" data-chg="upload" hidden></label></section>
-    <p class="dup-h">${ic('sparkles')} ${tr('AI reads it and suggests follow-ups. Nothing is saved until a person confirms.')}</p>
-    ${p.suggestions.length ? `<p class="bn-sec"><span>${tr('Needs your check')}</span><b class="vbd due">${ic('triangle-alert')} ${p.suggestions.length}</b></p>${p.suggestions.map(sg => `<div class="dsg"><p class="dsg-t"><span class="dsg-ai">${ic('sparkles')} ${tr('AI suggestion')}</span><small data-allow-mixed>${esc(sg.file)}</small></p><strong>${et(sg.text)}</strong><div class="dsg-b"><button class="dsg-ok" data-act="sugOk" data-id="${sg.id}">${ic('check')} ${tr('Confirm')}</button><button class="dsg-no" data-act="sugNo" data-id="${sg.id}">${tr('Dismiss')}</button></div></div>`).join('')}` : ''}
-    <p class="bn-sec"><span>${tr('Saved documents')}</span></p><section class="card vrecent"><ul class="list">${docs.map(d => `<li class="vrr"><span class="wb-i">${ic('file-text')}</span><span><strong>${tr(d.n)}</strong><small>${fD(d.d)} · ${esc(tr('added by {name}', { name: mName(d.by) }))}</small></span>${ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right')}</li>`).join('')}</ul></section></div>`;
-  }
   if (sub === 'past') body = `<div class="wz"><button class="pastsum" data-act="summary"><span class="wb-i w">${ic('printer')}</span><span><strong>${tr('Doctor visit summary')}</strong><small>${tr('Recent vitals and medicines, ready to print')}</small></span>${ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right')}</button>
     <p class="bn-sec"><span>${tr('Earlier visits')}</span></p>${past.map(a => `<article class="apc2"><div class="apc2-m">${dtile(a.t, 'sm')}<span class="ap-tx"><strong>${et(a.doctor)}</strong><span>${et(a.spec)}</span></span>${ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right')}</div>${a.notes ? `<p class="pastn">${ic('file-text')} <span>${et(a.notes)}</span></p>` : ''}</article>`).join('') || `<p class="muted">${tr('None')}</p>`}</div>`;
   return tabs + body + disclaimer();
+}
+/* V2.6: Documents moved out of Calendar into its own page under More. */
+function docsBody(p, head = '') {
+    const docs = p.docs || (p.docs = [{ n: 'Lab results', d: at(-26, 12), by: 'm2' }, { n: 'Eye check report', d: at(-57, 12), by: 'm1' }, { n: 'Prescription', d: at(-95, 12), by: 'm1' }]);
+    return `<div class="wz">${head}<section class="dup"><span class="ve-i">${ic('upload')}</span><h2>${tr('Add a prescription or report')}</h2><p>${tr('Take a photo or choose a file.')}</p><label class="wz-go">${ic('plus')} ${tr('Add photo or file')}<input type="file" accept="image/*,.pdf" data-chg="upload" hidden></label></section>
+    <p class="dup-h">${ic('sparkles')} ${tr('AI reads it and suggests follow-ups. Nothing is saved until a person confirms.')}</p>
+    ${p.suggestions.length ? `<p class="bn-sec"><span>${tr('Needs your check')}</span><b class="vbd due">${ic('triangle-alert')} ${p.suggestions.length}</b></p>${p.suggestions.map(sg => `<div class="dsg"><p class="dsg-t"><span class="dsg-ai">${ic('sparkles')} ${tr('AI suggestion')}</span><small data-allow-mixed>${esc(sg.file)}</small></p><strong>${et(sg.text)}</strong><div class="dsg-b"><button class="dsg-ok" data-act="sugOk" data-id="${sg.id}">${ic('check')} ${tr('Confirm')}</button><button class="dsg-no" data-act="sugNo" data-id="${sg.id}">${tr('Dismiss')}</button></div></div>`).join('')}` : ''}
+    <p class="bn-sec"><span>${tr('Saved documents')}</span></p><section class="card vrecent"><ul class="list">${docs.map(d => `<li class="vrr"><span class="wb-i">${ic('file-text')}</span><span><strong>${tr(d.n)}</strong><small>${fD(d.d)} · ${esc(tr('added by {name}', { name: mName(d.by) }))}</small></span>${ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right')}</li>`).join('')}</ul></section></div>`;
+}
+function vDocs() {
+  return docsBody(P(), `${wzTop('goMore', tr('More'))}<h1 class="wz-h1">${tr('Documents')}</h1>`) + disclaimer();
 }
 
 const medRow = d => `<li class="row sb md-r ${d.st}"><span><strong>${d.tm}</strong> · ${et(d.m.name)} <span class="muted small">${et(d.m.dose)}</span>${d.st === 'taken' ? `<br><small class="muted">${esc(tr('Given {time}', { time: d.tm }))}</small>` : ''}</span><span class="row">${stBadge(d.st)}${d.st !== 'taken' ? `<button class="btn sm ok" data-act="dose" data-k="${d.key}" data-v="taken">${tr(d.st === 'missed' ? 'Mark given late' : 'Mark as given')}</button>` : `<button class="btn sm" data-act="doseUndo" data-k="${d.key}">${tr('Undo')}</button>`}${d.st === 'due' || d.st === 'upcoming' ? `<button class="btn sm" data-act="dose" data-k="${d.key}" data-v="missed">${tr('Mark missed')}</button>` : ''}</span></li>`;
@@ -1529,8 +1533,8 @@ function vPrivacy(sub) {
 }
 
 /* ---------- More, Settings ---------- */
-const MORE_G = [['Updates', ['timeline', 'voice']], ['Care team', ['providers', 'apps']], ['Safety', ['qr']], ['Account', ['privacy', 'settings']]];
-const MORE_T = { timeline: 'appt', voice: 'med', providers: 'well', apps: 'task', qr: 'vit', privacy: 'plain', settings: 'plain' };
+const MORE_G = [['Updates', ['timeline', 'voice']], ['Care team', ['providers', 'apps', 'docs']], ['Safety', ['qr']], ['Account', ['privacy', 'settings']]];
+const MORE_T = { timeline: 'appt', voice: 'med', providers: 'well', apps: 'task', docs: 'appt', qr: 'vit', privacy: 'plain', settings: 'plain' };
 function vMore() {
   const p = P();
   return `<h1>${tr('More')}</h1><div class="mo">${MORE_G.map(([g, ks]) => { const row = ks.filter(k => can(k)); if (!row.length) return ''; return `<p class="bn-sec"><span>${tr(g)}</span></p><div class="mo-g">${row.map(k => `<a class="mo-r" href="#/${k}"><span class="mo-i t-${MORE_T[k]}">${ic(R[k].i)}</span><span class="m-tx"><strong>${tr(R[k].l)}</strong><span class="small muted">${k === 'voice' && pv(p).length ? esc(tr(pv(p).length === 1 ? '1 translation to check' : '{n} translations to check', { n: pv(p).length })) : tr(R[k].d)}</span></span>${k === 'voice' && pv(p).length ? `<span class="mo-b" aria-label="${esc(tr('{n} to check', { n: pv(p).length }))}">${pv(p).length}</span>` : ''}${ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right', 'chev')}</a>`).join('')}</div>`; }).join('')}</div>`;
@@ -1743,6 +1747,7 @@ const R = {
   timeline: { i: 'messages-square', l: 'Timeline', d: 'All updates and alerts', roles: 'cfp', f: vTimeline },
   voice: { i: 'mic', l: 'Helper voice notes', d: 'Check translations from the helper', roles: 'cf', f: vVoice },
   providers: { i: 'stethoscope', l: 'Home-care providers', d: 'Nurses, physio and labs', roles: 'cfp', f: vProviders },
+  docs: { i: 'file-text', l: 'Documents', d: 'Prescriptions, reports and lab results', roles: 'cfp', f: vDocs },
   qr: { i: 'qr-code', l: 'Emergency QR', d: 'Wallet card for paramedics', roles: 'cf', f: vQR },
   apps: { i: 'plug', l: 'App connections', d: 'My Hakeem, Riaya, WhatsApp', roles: 'cfp', f: vApps },
   wear: { i: 'watch', l: 'Wearables', d: 'Heart rate, steps and sleep', roles: 'cfp', f: vWear },
