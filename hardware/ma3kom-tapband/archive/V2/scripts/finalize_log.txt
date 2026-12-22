@@ -1,0 +1,20 @@
+teal colour set on 437 faces
+volume_mm3=16602.92 mass_g=19.92
+saved sldprt: True 586637
+export step rc= 0 True 1119936
+render view_front.png True 121321
+render view_iso.png True 166234
+render view_trimetric.png True 143916
+render view_back.png True 101989
+render view_bottom.png True 100293
+render view_right.png True 111251
+render view_topside.png True 103988
+render view_left.png True 113005
+tag body: Boss-Extrude3
+cutaway cut: Cut-Extrude3
+cutaway bodies (faces): [276, 4]
+render view_cutaway_iso.png True 160095
+render view_cutaway_trimetric.png True 136815
+render view_cutaway_front.png True 114888
+undo cutaway -> volume now 19465.69 mm3 (expected 16602.92)
+FINALIZE DONE

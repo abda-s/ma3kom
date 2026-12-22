@@ -1,0 +1,206 @@
+{
+  "version": "V2",
+  "volume_mm3": 16602.917318836247,
+  "surface_mm2": 15523.67125040059,
+  "mass_g_tpu120": 19.923500782603497,
+  "bbox_mm": {
+    "x": [
+      0.0,
+      250.5
+    ],
+    "y": [
+      -23.0,
+      23.0
+    ],
+    "z": [
+      0.0,
+      6.8
+    ]
+  },
+  "features": [
+    {
+      "name": "Comments",
+      "type": "CommentsFolder"
+    },
+    {
+      "name": "Favorites",
+      "type": "FavoriteFolder"
+    },
+    {
+      "name": "History",
+      "type": "HistoryFolder"
+    },
+    {
+      "name": "Selection Sets",
+      "type": "SelectionSetFolder"
+    },
+    {
+      "name": "Sensors",
+      "type": "SensorFolder"
+    },
+    {
+      "name": "Design Binder",
+      "type": "DocsFolder"
+    },
+    {
+      "name": "Annotations",
+      "type": "DetailCabinet"
+    },
+    {
+      "name": "Surface Bodies",
+      "type": "SurfaceBodyFolder"
+    },
+    {
+      "name": "Solid Bodies",
+      "type": "SolidBodyFolder"
+    },
+    {
+      "name": "Lights and Cameras",
+      "type": "EnvFolder"
+    },
+    {
+      "name": "Markups",
+      "type": "InkMarkupFolder"
+    },
+    {
+      "name": "Equations",
+      "type": "EqnFolder"
+    },
+    {
+      "name": "Material <not specified>",
+      "type": "MaterialFolder"
+    },
+    {
+      "name": "Front Plane",
+      "type": "RefPlane"
+    },
+    {
+      "name": "Top Plane",
+      "type": "RefPlane"
+    },
+    {
+      "name": "Right Plane",
+      "type": "RefPlane"
+    },
+    {
+      "name": "Origin",
+      "type": "OriginProfileFeature"
+    },
+    {
+      "name": "Sketch1",
+      "type": "ProfileFeature"
+    },
+    {
+      "name": "Boss-Extrude1",
+      "type": "Extrusion"
+    },
+    {
+      "name": "Fillet1",
+      "type": "Fillet"
+    },
+    {
+      "name": "Plane1",
+      "type": "RefPlane"
+    },
+    {
+      "name": "Sketch2",
+      "type": "ProfileFeature"
+    },
+    {
+      "name": "Plane2",
+      "type": "RefPlane"
+    },
+    {
+      "name": "Sketch3",
+      "type": "ProfileFeature"
+    },
+    {
+      "name": "Plane3",
+      "type": "RefPlane"
+    },
+    {
+      "name": "Sketch4",
+      "type": "ProfileFeature"
+    },
+    {
+      "name": "Plane4",
+      "type": "RefPlane"
+    },
+    {
+      "name": "Sketch5",
+      "type": "ProfileFeature"
+    },
+    {
+      "name": "Plane5",
+      "type": "RefPlane"
+    },
+    {
+      "name": "Sketch6",
+      "type": "ProfileFeature"
+    },
+    {
+      "name": "Plane6",
+      "type": "RefPlane"
+    },
+    {
+      "name": "Sketch7",
+      "type": "ProfileFeature"
+    },
+    {
+      "name": "Plane7",
+      "type": "RefPlane"
+    },
+    {
+      "name": "Sketch8",
+      "type": "ProfileFeature"
+    },
+    {
+      "name": "Loft1",
+      "type": "Blend"
+    },
+    {
+      "name": "Sketch9",
+      "type": "ProfileFeature"
+    },
+    {
+      "name": "Boss-Extrude2",
+      "type": "ICE"
+    },
+    {
+      "name": "Plane8",
+      "type": "RefPlane"
+    },
+    {
+      "name": "Sketch10",
+      "type": "ProfileFeature"
+    },
+    {
+      "name": "Cut-Extrude1",
+      "type": "ICE"
+    },
+    {
+      "name": "Sketch11",
+      "type": "ProfileFeature"
+    },
+    {
+      "name": "Cut-Revolve1",
+      "type": "RevCut"
+    },
+    {
+      "name": "Sketch12",
+      "type": "ProfileFeature"
+    },
+    {
+      "name": "Revolve1",
+      "type": "Revolution"
+    },
+    {
+      "name": "Sketch13",
+      "type": "ProfileFeature"
+    },
+    {
+      "name": "Cut-Extrude2",
+      "type": "ICE"
+    }
+  ]
+}

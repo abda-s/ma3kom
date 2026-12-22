@@ -1,0 +1,21 @@
+teal colour set on 229 faces
+volume_mm3=15677.93 mass_g=18.81
+saved sldprt: True 648300
+export step rc= 0 True 999770
+display: shaded (no edges)
+render view_front.png True 105159
+render view_iso.png True 138161
+render view_trimetric.png True 121902
+render view_back.png True 61633
+render view_bottom.png True 95211
+render view_right.png True 108860
+render view_topside.png True 99179
+render view_left.png True 107260
+detail detail_belly_iso.png face-select True True
+detail detail_belly_trimetric.png face-select True True
+detail detail_belly_plan.png face-select True True
+detail detail_belly_side.png face-select False True
+detail detail_logo.png True
+detail detail_head_stud.png face-select True True
+detail detail_tail_holes.png face-select True True
+FINALIZE DONE

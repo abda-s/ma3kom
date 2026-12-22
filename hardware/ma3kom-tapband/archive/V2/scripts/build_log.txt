@@ -1,0 +1,71 @@
+1 band extrude: Boss-Extrude1  V=14873.7 mm3 (expected ~14873.7)
+   fillet edge select: True True
+2 edge fillet R=0.60: Fillet1  V=14856.3 mm3 (dV=-17.38)
+   dome section 0: z=2.30 a=25.20 b=21.20  Sketch2 (Plane1)
+   dome section 1: z=2.75 a=24.85 b=20.93  Sketch3 (Plane2)
+   dome section 2: z=3.20 a=23.98 b=20.24  Sketch4 (Plane3)
+   dome section 3: z=3.65 a=22.85 b=19.35  Sketch5 (Plane4)
+   dome section 4: z=4.10 a=21.72 b=18.46  Sketch6 (Plane5)
+   dome section 5: z=4.55 a=20.85 b=17.77  Sketch7 (Plane6)
+   dome section 6: z=5.00 a=20.50 b=17.50  Sketch8 (Plane7)
+   loft profiles selected: True
+3 dome loft: Loft1  V=18457.4 mm3 (dV=3601.1, expected ~+3600.5)
+4 badge tile: Boss-Extrude2  V=18578.4 mm3 (dV=121.0)
+   glyph area = 39.85 mm2, expected dV = 19.93 mm3
+5 badge engrave: Cut-Extrude1  V=18558.5 mm3 (dV=-19.93, expected ~-19.93)
+   chamber expected removed = 1596.8 mm3
+6 NFC chamber revolve cut: Cut-Revolve1  V=16961.6 mm3 (dV=-1596.8, expected ~-1596.8)
+7 stud revolve: Revolve1  V=17027.0 mm3 (dV=65.4)
+8 holes cut: Cut-Extrude2  V=16602.9 mm3 (dV=-424.1, expected ~-424.1)
+FINAL volume = 16602.92 mm3  surface = 15523.7 mm2
+FINAL mass @1.20 g/cm3 = 19.92 g
+FINAL bbox mm: X[0.00, 250.50] Y[-23.00, 23.00] Z[0.00, 6.80]
+features:
+    Comments | CommentsFolder
+    Favorites | FavoriteFolder
+    History | HistoryFolder
+    Selection Sets | SelectionSetFolder
+    Sensors | SensorFolder
+    Design Binder | DocsFolder
+    Annotations | DetailCabinet
+    Surface Bodies | SurfaceBodyFolder
+    Solid Bodies | SolidBodyFolder
+    Lights and Cameras | EnvFolder
+    Markups | InkMarkupFolder
+    Equations | EqnFolder
+    Material <not specified> | MaterialFolder
+    Front Plane | RefPlane
+    Top Plane | RefPlane
+    Right Plane | RefPlane
+    Origin | OriginProfileFeature
+    Sketch1 | ProfileFeature
+    Boss-Extrude1 | Extrusion
+    Fillet1 | Fillet
+    Plane1 | RefPlane
+    Sketch2 | ProfileFeature
+    Plane2 | RefPlane
+    Sketch3 | ProfileFeature
+    Plane3 | RefPlane
+    Sketch4 | ProfileFeature
+    Plane4 | RefPlane
+    Sketch5 | ProfileFeature
+    Plane5 | RefPlane
+    Sketch6 | ProfileFeature
+    Plane6 | RefPlane
+    Sketch7 | ProfileFeature
+    Plane7 | RefPlane
+    Sketch8 | ProfileFeature
+    Loft1 | Blend
+    Sketch9 | ProfileFeature
+    Boss-Extrude2 | ICE
+    Plane8 | RefPlane
+    Sketch10 | ProfileFeature
+    Cut-Extrude1 | ICE
+    Sketch11 | ProfileFeature
+    Cut-Revolve1 | RevCut
+    Sketch12 | ProfileFeature
+    Revolve1 | Revolution
+    Sketch13 | ProfileFeature
+    Cut-Extrude2 | ICE
+build time 78.0s
+BUILD OK

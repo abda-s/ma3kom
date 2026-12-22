@@ -1,0 +1,14 @@
+# Large or regenerable outputs: over GitHub's 100 MB limit, or rebuilt by the scripts.
+*.blend1
+__pycache__/
+# full wrist scene with toolpath meshes: TapBand_scene.blend + scripts/blender/load_printed.py
+renders/blender/TapBand_on_wrist.blend
+# animation scene: scripts/blender/animate.py
+renders/blender/TapBand_anim.blend
+# PNG frames and the ProRes 4444 alpha master (~200 MB): blender -b TapBand_anim.blend -a, then ffmpeg
+renders/animation/frames/
+renders/animation/*.mov
+renders/animation/render_log.txt
+# slicer output and flattened profiles: scripts/slicer/*.py
+scripts/slicer/out/
+scripts/slicer/profiles/

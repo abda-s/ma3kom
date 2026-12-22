@@ -1,0 +1,17 @@
+1 strap extrude Boss-Extrude1  V=3776.3  bbox=[10.0, -10.001, -0.0, 100.0, 10.001, 2.406]
+   loft with normal-to-profile tangency failed; retrying with none
+2 loft Loft2 through 43 sections (x=100..226)  dV=11142.8  bbox=[10.0, -21.012, -0.05, 226.01, 21.012, 4.819]
+3 head extrude Boss-Extrude2  V=15588.3  bbox=[10.0, -21.012, -0.05, 237.0, 21.012, 4.819]
+4 tail cap Revolve1  dV=295.3 (analytic 296.1)  bbox=[-0.011, -21.012, -0.05, 237.0, 21.012, 4.819]
+5 head cap Revolve3  dV=621.2 (analytic 622.5)  bbox=[-0.011, -21.012, -0.05, 251.511, 21.012, 4.819]
+5b true extents mm: [-0.0, -21.0, 0.0, 251.5, 21.0, 4.805]
+   bare body V=16504.8 mm3 (analytic 16502.4)
+6 NFC chamber Cut-Revolve1  dV=-149.0 (expected -149.0)
+7 logo deboss Cut-Extrude1  dV=-28.13
+8 stud Revolve4  dV=66.4
+9 holes Cut-Extrude2  dV=-424.1
+10 tuck slot Cut-Extrude3  dV=-292.0 (plan area 125.1 mm2 x ~2.4 = 300.3)
+FINAL volume = 15677.93 mm3, mass @1.20 = 18.81 g, bodies = 1
+FINAL true extents mm = [-0.0, -21.0, 0.0, 251.5, 21.0, 6.8]
+build time 250.0s
+BUILD OK

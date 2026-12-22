@@ -1,0 +1,22 @@
+teal colour set on 340 faces
+STL prefs set: quality = 3 dev = 5.009423387314557e-05 angle = 0.0872665 positive-octant translate = True
+volume_mm3=17020.69 mass_g=20.42
+saved sldprt: True 464873
+export Ma3kom_TapBand_V1.step rc= 0 True 868951
+export Ma3kom_TapBand_V1.stl rc= 0 True 399284
+render view_front.png True 119812
+render view_iso.png True 178621
+render view_trimetric.png True 147439
+render view_back.png True 101632
+render view_bottom.png True 99556
+render view_right.png True 107514
+render view_topside.png True 104607
+render view_left.png True 107375
+tag insert body: Boss-Extrude3
+bodies (faces): [340, 3]
+tag faces coloured: 3 of 3
+render view_iso_with_tag.png True 176748
+render view_front_with_tag.png True 120247
+render view_trimetric_with_tag.png True 146641
+undo tag body -> volume now 17020.69 mm3 (expected 17020.69)
+FINALIZE DONE
