@@ -391,6 +391,8 @@ const pName = p => S.lang === 'ar' ? p.nameAr : p.name;
 const pB = p => ({ en: p.name, ar: p.nameAr });
 const me = () => ME[S.role];
 const can = r => R[r] && R[r].roles.includes(S.role[0]);
+const isNurse = () => S.role === 'professional';
+const navL = k => (isNurse() && R[k].lp) || R[k].l;
 function log(what, vars) { S.log.unshift({ t: now(), who: me(), role: S.role, what: lt(what, P(), vars) }); S.log = S.log.slice(0, 80); }
 function addTL(p, item) { p.timeline.unshift({ id: uid(), t: now(), important: false, handled: null, ...item }); }
 function upd() { save(); render(); }
@@ -686,7 +688,7 @@ Object.assign(AR, {
 'Home-care providers': 'مقدّمو الرعاية المنزلية',
 'App connections': 'ربط التطبيقات',
 'Privacy and roles': 'الخصوصية والأدوار',
-'Nurses, physio and labs': 'ممرضون وعلاج طبيعي ومختبرات', "Previous week": "الأسبوع السابق", "Next week": "الأسبوع التالي", "Calendar view": "عرض التقويم", "Week": "أسبوع", "Month": "شهر", "has events": "فيه مواعيد", "Previous month": "الشهر السابق", "Next month": "الشهر التالي", "Appointment": "موعد", "Task": "مهمة", "Past visit": "زيارة سابقة", "Nobody yet": "لا أحد بعد", "Show everything": "عرض الكل", "Nothing on this day.": "لا شيء في هذا اليوم.", "History": "السجل", "No earlier visits yet.": "لا توجد زيارات سابقة بعد.", "No check-in for 1 hour after the reminder": "لا متابعة لمدة ساعة بعد التذكير", "Emergency rules": "قواعد الطوارئ", "Emergency at BP {s}/{d} · sugar under {lo} or over {hi}": "طوارئ عند ضغط {s}/{d} · سكر أقل من {lo} أو أعلى من {hi}", "This decides how loud each event is for {name}. Set the numbers with the doctor. The app alerts; it does not give medical advice.": "هنا تحدد مدى أهمية كل حدث لـ{name}. اضبط الأرقام مع الطبيب. التطبيق ينبّه فقط ولا يقدم نصيحة طبية.", "Emergency": "طوارئ", "We call everyone in the call order, then 911. WhatsApp and SMS to the whole family.": "نتصل بالجميع حسب ترتيب الاتصال ثم 911. واتساب ورسائل نصية لكل العائلة.", "Counts as an emergency when": "تُعتبر طوارئ عندما", "Help button is pressed": "يُضغط زر المساعدة", "A fall is detected": "يُكتشف سقوط", "Blood pressure {s}/{d} {u} or higher": "ضغط الدم {s}/{d} {u} أو أعلى", "Blood sugar under {lo} or over {hi} {u}": "سكر الدم أقل من {lo} أو أعلى من {hi} {u}", "No check-in for {n} hours after the reminder": "لا متابعة لمدة {n} ساعات بعد التذكير", "Missed check-in never becomes an emergency": "المتابعة الفائتة لا تصبح طوارئ أبدًا", "Missed check-in becomes an emergency after": "تصبح المتابعة الفائتة طوارئ بعد", "1 hour": "ساعة", "{n} hours": "{n} ساعات", "Never": "أبدًا", "Edit emergency numbers": "تعديل أرقام الطوارئ", "Alert": "تنبيه", "{names} get a message (app, plus WhatsApp or SMS if they turned it on).": "تصل رسالة إلى {names} (التطبيق، وواتساب أو رسالة نصية إن فعّلوها).", "Counts as an alert when": "يُعتبر تنبيهًا عندما", "Blood pressure outside {a}–{b} / {c}–{d} {u}": "ضغط الدم خارج {a}–{b} / {c}–{d} {u}", "Blood sugar outside {a}–{b} {u}": "سكر الدم خارج {a}–{b} {u}", "A dose is missed": "تفوت جرعة", "Check-in is 30 minutes late": "تتأخر المتابعة 30 دقيقة", "Edit alert range": "تعديل نطاق التنبيه", "Update": "تحديث", "Shows in the app and the daily summary. No sound.": "يظهر في التطبيق والملخص اليومي. بدون صوت.", "Appointments and tasks": "المواعيد والمهام", "Family notes": "ملاحظات العائلة", "Systolic at or above": "الانقباضي يساوي أو أعلى من", "Diastolic at or above": "الانبساطي يساوي أو أعلى من", "Sugar under": "السكر أقل من", "Sugar over": "السكر أعلى من", "Emergency numbers": "أرقام الطوارئ", "Emergency rules saved": "تم حفظ قواعد الطوارئ", "Large text": "خط كبير", "all alerts and updates": "كل التنبيهات والتحديثات", "important alerts": "التنبيهات المهمة", "emergencies only": "الطوارئ فقط", "the alerts you picked": "التنبيهات التي اخترتها", "the app": "التطبيق", " and ": " و", "My own choice": "اختياري الخاص", "Important things": "الأمور المهمة", "Recommended": "مُوصى به", "Other news waits for the 8 pm summary": "باقي الأخبار تنتظر ملخص الساعة 8 مساءً", "You'll get {what} on {where}.": "ستصلك {what} عبر {where}.", "Emergencies always reach you, whatever you choose here.": "الطوارئ تصلك دائمًا مهما اخترت هنا.", "What should we tell you?": "بماذا نخبرك؟", "Every alert and update, right away": "كل تنبيه وتحديث فورًا", "Only what needs you today": "فقط ما يحتاجك اليوم", "Help button, falls and dangerous readings": "زر المساعدة والسقوط والقراءات الخطرة", "{n} of {t} alerts on": "{n} من {t} تنبيهات مفعّلة", "Where should we send it?": "أين نرسلها؟", "More options": "خيارات أخرى", "Quiet hours, daily summary, pick alerts one by one": "ساعات الهدوء، الملخص اليومي، اختيار التنبيهات واحدًا واحدًا", "One message at 8 pm with everything that waited": "رسالة واحدة الساعة 8 مساءً بكل ما انتظر", "Pick alerts one by one": "اختيار التنبيهات واحدًا واحدًا", "Alerts": "التنبيهات", "Custom": "مخصص", "Everything": "كل شيء", "Every alert and update, as it happens": "كل تنبيه وتحديث فور حدوثه", "Important only": "المهم فقط", "Missed medicine, vitals out of range and missed check-ins. Other updates wait for the daily summary.": "الأدوية الفائتة والقراءات خارج النطاق والمتابعات الفائتة. باقي التحديثات تنتظر الملخص اليومي.", "Emergencies only": "الطوارئ فقط", "Only the help button, falls and crisis readings": "زر المساعدة والسقوط والقراءات الحرجة فقط", "Alerts and messages": "التنبيهات والرسائل", "WhatsApp and SMS": "واتساب والرسائل النصية", "{name}'s care": "رعاية {name}", "Daily check-in": "المتابعة اليومية", "{time} · {name}": "{time} · {name}", "Alert limits": "حدود التنبيه", "BP": "الضغط", "Sugar": "السكر", "Basic phone": "الهاتف العادي", "Reminders by SMS": "التذكير برسالة نصية", "Reminders by WhatsApp": "التذكير عبر واتساب", "Reminders by voice call": "التذكير باتصال صوتي", "Emergencies always reach you by call, app, WhatsApp and SMS. You cannot turn them off.": "تصلك الطوارئ دائمًا باتصال وتطبيق وواتساب ورسالة نصية. لا يمكن إيقافها.", "What to send me": "ماذا أستلم", "Customize each alert": "تخصيص كل تنبيه", "{n} of {t} on": "{n} من {t} مفعّلة", "Send to": "أرسل إلى", "WhatsApp and SMS are used for important alerts. Updates stay in the app.": "يُستخدم واتساب والرسائل النصية للتنبيهات المهمة. التحديثات تبقى في التطبيق.", "Daily summary": "الملخص اليومي", "One message at 20:00 with everything that waited": "رسالة واحدة الساعة 20:00 بكل ما انتظر", "Turn off what you do not need. Changing any of these switches you to Custom.": "أوقف ما لا تحتاجه. أي تغيير هنا يحوّلك إلى مخصص.", "Always on": "مفعّل دائمًا", "Important": "مهم", "Update": "تحديث", "My phone number": "رقم هاتفي", "Connected · messages come from Ma3kom": "متصل · الرسائل تأتي من معكم", "Get important alerts on WhatsApp": "استلم التنبيهات المهمة على واتساب", "Works without internet, on any phone": "تعمل بدون إنترنت على أي هاتف", "Which alerts use these is set in Notifications.": "تحدد في الإشعارات أي التنبيهات تستخدمها.", "Example": "مثال", "{name} missed the 13:00 dose of {med}. Reply 1 if you are handling it.": "فاتت {name} جرعة 13:00 من {med}. رد 1 إذا كنت ستتولى الأمر.", "Edit limits": "تعديل الحدود", "For a phone without the app. Reply 1 means taken, 2 remind me later, 9 help.": "لهاتف بدون التطبيق. الرد 1 تم، 2 ذكّرني لاحقًا، 9 مساعدة.", "Medicine reminders by": "تذكير الدواء عبر", "Call if no reply": "اتصال عند عدم الرد", "Check-in": "المتابعة", "Missed medicine": "دواء فائت", "When a dose is missed or late": "عند فوات جرعة أو تأخرها", "Vitals out of range": "قراءات خارج النطاق", "Blood pressure or sugar outside the limits": "ضغط أو سكر خارج الحدود", "Missed check-in": "متابعة فائتة", "No daily check-in by the reminder time": "لم تتم المتابعة اليومية في موعدها", "Appointment reminders": "تذكير بالمواعيد", "The day before and 2 hours before": "قبل يوم وقبل ساعتين", "Tasks and family updates": "المهام وأخبار العائلة", "New tasks, notes and who is taking what": "مهام وملاحظات جديدة ومن يتولى ماذا", "Helper voice notes": "ملاحظات العاملة الصوتية", "New notes to check": "ملاحظات جديدة للمراجعة", "Choose how you hear about each kind of update.": "اختر كيف تصلك كل نوع من التحديثات.", "Emergencies": "الطوارئ", "Help button, crisis readings, falls. Always on: call, app and SMS.": "زر المساعدة والقراءات الحرجة والسقوط. مفعّلة دائمًا: اتصال وتطبيق ورسالة نصية.", "Quiet hours": "ساعات الهدوء", "No sound at night. Emergencies still come through.": "بدون صوت ليلًا. الطوارئ تصل دائمًا.", "From": "من", "To": "إلى", "App + SMS": "تطبيق + رسالة", "SMS messages": "الرسائل النصية", "Text messages to my phone": "رسائل نصية إلى هاتفي", "Used for anything set to \"App + SMS\" above, and when the app has no internet.": "تُستخدم لكل ما ضُبط على \"تطبيق + رسالة\" أعلاه، وعند انقطاع الإنترنت.", "{name}'s basic phone": "هاتف {name} العادي", "Medicine reminders by SMS": "تذكير الدواء برسالة نصية", "Reply 1 taken, 2 remind me later, 9 help": "رد 1 تم، 2 ذكّرني لاحقًا، 9 مساعدة", "Voice call if no reply": "اتصال صوتي عند عدم الرد", "An automated call 15 minutes later": "اتصال آلي بعد 15 دقيقة", "Message language": "لغة الرسائل", 'Text size': 'حجم الخط', 'Large': 'كبير', 'On': 'مفعّل', 'Off': 'متوقف', 'Demo and testing tools': 'أدوات العرض والاختبار', 'Not part of the real app': 'ليست جزءًا من التطبيق الفعلي', 'Prescriptions, reports and lab results': 'الوصفات والتقارير ونتائج المختبر',
+'Nurses, physio and labs': 'ممرضون وعلاج طبيعي ومختبرات', "Visits": "الزيارات", "My visit": "زيارتي", "My visits": "زياراتي", "No visits logged yet.": "لم تُسجَّل زيارات بعد.", "Doctor appointments": "مواعيد الطبيب", "Past appointments": "مواعيد سابقة", "Log a visit": "تسجيل زيارة", "Home visit": "زيارة منزلية", "Checked vitals": "قست العلامات الحيوية", "Wound care": "العناية بالجرح", "Gave medicine or injection": "أعطت دواءً أو حقنة", "Took a blood sample": "أخذت عينة دم", "Checked the medicines": "راجعت الأدوية", "What did you do?": "ماذا فعلتِ؟", "Readings (optional)": "القياسات (اختياري)", "Notes for the family": "ملاحظات للعائلة", "How she is, what changed, when you come next": "كيف حالها، ما الذي تغيّر، ومتى الزيارة القادمة", "Save visit": "حفظ الزيارة", "Visit saved. The family can see it.": "حُفظت الزيارة. يمكن للعائلة رؤيتها.", "My last visit": "آخر زيارة لي", "None yet": "لا يوجد بعد", "Visit today": "زيارة اليوم", "Log what you did so the family sees it.": "سجّلي ما فعلتِه لتراه العائلة.", "Next doctor appointment": "موعد الطبيب القادم", "Logged a home visit": "سجّلت زيارة منزلية", "Previous week": "الأسبوع السابق", "Next week": "الأسبوع التالي", "Calendar view": "عرض التقويم", "Week": "أسبوع", "Month": "شهر", "has events": "فيه مواعيد", "Previous month": "الشهر السابق", "Next month": "الشهر التالي", "Appointment": "موعد", "Task": "مهمة", "Past visit": "زيارة سابقة", "Nobody yet": "لا أحد بعد", "Show everything": "عرض الكل", "Nothing on this day.": "لا شيء في هذا اليوم.", "History": "السجل", "No earlier visits yet.": "لا توجد زيارات سابقة بعد.", "No check-in for 1 hour after the reminder": "لا متابعة لمدة ساعة بعد التذكير", "Emergency rules": "قواعد الطوارئ", "Emergency at BP {s}/{d} · sugar under {lo} or over {hi}": "طوارئ عند ضغط {s}/{d} · سكر أقل من {lo} أو أعلى من {hi}", "This decides how loud each event is for {name}. Set the numbers with the doctor. The app alerts; it does not give medical advice.": "هنا تحدد مدى أهمية كل حدث لـ{name}. اضبط الأرقام مع الطبيب. التطبيق ينبّه فقط ولا يقدم نصيحة طبية.", "Emergency": "طوارئ", "We call everyone in the call order, then 911. WhatsApp and SMS to the whole family.": "نتصل بالجميع حسب ترتيب الاتصال ثم 911. واتساب ورسائل نصية لكل العائلة.", "Counts as an emergency when": "تُعتبر طوارئ عندما", "Help button is pressed": "يُضغط زر المساعدة", "A fall is detected": "يُكتشف سقوط", "Blood pressure {s}/{d} {u} or higher": "ضغط الدم {s}/{d} {u} أو أعلى", "Blood sugar under {lo} or over {hi} {u}": "سكر الدم أقل من {lo} أو أعلى من {hi} {u}", "No check-in for {n} hours after the reminder": "لا متابعة لمدة {n} ساعات بعد التذكير", "Missed check-in never becomes an emergency": "المتابعة الفائتة لا تصبح طوارئ أبدًا", "Missed check-in becomes an emergency after": "تصبح المتابعة الفائتة طوارئ بعد", "1 hour": "ساعة", "{n} hours": "{n} ساعات", "Never": "أبدًا", "Edit emergency numbers": "تعديل أرقام الطوارئ", "Alert": "تنبيه", "{names} get a message (app, plus WhatsApp or SMS if they turned it on).": "تصل رسالة إلى {names} (التطبيق، وواتساب أو رسالة نصية إن فعّلوها).", "Counts as an alert when": "يُعتبر تنبيهًا عندما", "Blood pressure outside {a}–{b} / {c}–{d} {u}": "ضغط الدم خارج {a}–{b} / {c}–{d} {u}", "Blood sugar outside {a}–{b} {u}": "سكر الدم خارج {a}–{b} {u}", "A dose is missed": "تفوت جرعة", "Check-in is 30 minutes late": "تتأخر المتابعة 30 دقيقة", "Edit alert range": "تعديل نطاق التنبيه", "Update": "تحديث", "Shows in the app and the daily summary. No sound.": "يظهر في التطبيق والملخص اليومي. بدون صوت.", "Appointments and tasks": "المواعيد والمهام", "Family notes": "ملاحظات العائلة", "Systolic at or above": "الانقباضي يساوي أو أعلى من", "Diastolic at or above": "الانبساطي يساوي أو أعلى من", "Sugar under": "السكر أقل من", "Sugar over": "السكر أعلى من", "Emergency numbers": "أرقام الطوارئ", "Emergency rules saved": "تم حفظ قواعد الطوارئ", "Large text": "خط كبير", "all alerts and updates": "كل التنبيهات والتحديثات", "important alerts": "التنبيهات المهمة", "emergencies only": "الطوارئ فقط", "the alerts you picked": "التنبيهات التي اخترتها", "the app": "التطبيق", " and ": " و", "My own choice": "اختياري الخاص", "Important things": "الأمور المهمة", "Recommended": "مُوصى به", "Other news waits for the 8 pm summary": "باقي الأخبار تنتظر ملخص الساعة 8 مساءً", "You'll get {what} on {where}.": "ستصلك {what} عبر {where}.", "Emergencies always reach you, whatever you choose here.": "الطوارئ تصلك دائمًا مهما اخترت هنا.", "What should we tell you?": "بماذا نخبرك؟", "Every alert and update, right away": "كل تنبيه وتحديث فورًا", "Only what needs you today": "فقط ما يحتاجك اليوم", "Help button, falls and dangerous readings": "زر المساعدة والسقوط والقراءات الخطرة", "{n} of {t} alerts on": "{n} من {t} تنبيهات مفعّلة", "Where should we send it?": "أين نرسلها؟", "More options": "خيارات أخرى", "Quiet hours, daily summary, pick alerts one by one": "ساعات الهدوء، الملخص اليومي، اختيار التنبيهات واحدًا واحدًا", "One message at 8 pm with everything that waited": "رسالة واحدة الساعة 8 مساءً بكل ما انتظر", "Pick alerts one by one": "اختيار التنبيهات واحدًا واحدًا", "Alerts": "التنبيهات", "Custom": "مخصص", "Everything": "كل شيء", "Every alert and update, as it happens": "كل تنبيه وتحديث فور حدوثه", "Important only": "المهم فقط", "Missed medicine, vitals out of range and missed check-ins. Other updates wait for the daily summary.": "الأدوية الفائتة والقراءات خارج النطاق والمتابعات الفائتة. باقي التحديثات تنتظر الملخص اليومي.", "Emergencies only": "الطوارئ فقط", "Only the help button, falls and crisis readings": "زر المساعدة والسقوط والقراءات الحرجة فقط", "Alerts and messages": "التنبيهات والرسائل", "WhatsApp and SMS": "واتساب والرسائل النصية", "{name}'s care": "رعاية {name}", "Daily check-in": "المتابعة اليومية", "{time} · {name}": "{time} · {name}", "Alert limits": "حدود التنبيه", "BP": "الضغط", "Sugar": "السكر", "Basic phone": "الهاتف العادي", "Reminders by SMS": "التذكير برسالة نصية", "Reminders by WhatsApp": "التذكير عبر واتساب", "Reminders by voice call": "التذكير باتصال صوتي", "Emergencies always reach you by call, app, WhatsApp and SMS. You cannot turn them off.": "تصلك الطوارئ دائمًا باتصال وتطبيق وواتساب ورسالة نصية. لا يمكن إيقافها.", "What to send me": "ماذا أستلم", "Customize each alert": "تخصيص كل تنبيه", "{n} of {t} on": "{n} من {t} مفعّلة", "Send to": "أرسل إلى", "WhatsApp and SMS are used for important alerts. Updates stay in the app.": "يُستخدم واتساب والرسائل النصية للتنبيهات المهمة. التحديثات تبقى في التطبيق.", "Daily summary": "الملخص اليومي", "One message at 20:00 with everything that waited": "رسالة واحدة الساعة 20:00 بكل ما انتظر", "Turn off what you do not need. Changing any of these switches you to Custom.": "أوقف ما لا تحتاجه. أي تغيير هنا يحوّلك إلى مخصص.", "Always on": "مفعّل دائمًا", "Important": "مهم", "Update": "تحديث", "My phone number": "رقم هاتفي", "Connected · messages come from Ma3kom": "متصل · الرسائل تأتي من معكم", "Get important alerts on WhatsApp": "استلم التنبيهات المهمة على واتساب", "Works without internet, on any phone": "تعمل بدون إنترنت على أي هاتف", "Which alerts use these is set in Notifications.": "تحدد في الإشعارات أي التنبيهات تستخدمها.", "Example": "مثال", "{name} missed the 13:00 dose of {med}. Reply 1 if you are handling it.": "فاتت {name} جرعة 13:00 من {med}. رد 1 إذا كنت ستتولى الأمر.", "Edit limits": "تعديل الحدود", "For a phone without the app. Reply 1 means taken, 2 remind me later, 9 help.": "لهاتف بدون التطبيق. الرد 1 تم، 2 ذكّرني لاحقًا، 9 مساعدة.", "Medicine reminders by": "تذكير الدواء عبر", "Call if no reply": "اتصال عند عدم الرد", "Check-in": "المتابعة", "Missed medicine": "دواء فائت", "When a dose is missed or late": "عند فوات جرعة أو تأخرها", "Vitals out of range": "قراءات خارج النطاق", "Blood pressure or sugar outside the limits": "ضغط أو سكر خارج الحدود", "Missed check-in": "متابعة فائتة", "No daily check-in by the reminder time": "لم تتم المتابعة اليومية في موعدها", "Appointment reminders": "تذكير بالمواعيد", "The day before and 2 hours before": "قبل يوم وقبل ساعتين", "Tasks and family updates": "المهام وأخبار العائلة", "New tasks, notes and who is taking what": "مهام وملاحظات جديدة ومن يتولى ماذا", "Helper voice notes": "ملاحظات العاملة الصوتية", "New notes to check": "ملاحظات جديدة للمراجعة", "Choose how you hear about each kind of update.": "اختر كيف تصلك كل نوع من التحديثات.", "Emergencies": "الطوارئ", "Help button, crisis readings, falls. Always on: call, app and SMS.": "زر المساعدة والقراءات الحرجة والسقوط. مفعّلة دائمًا: اتصال وتطبيق ورسالة نصية.", "Quiet hours": "ساعات الهدوء", "No sound at night. Emergencies still come through.": "بدون صوت ليلًا. الطوارئ تصل دائمًا.", "From": "من", "To": "إلى", "App + SMS": "تطبيق + رسالة", "SMS messages": "الرسائل النصية", "Text messages to my phone": "رسائل نصية إلى هاتفي", "Used for anything set to \"App + SMS\" above, and when the app has no internet.": "تُستخدم لكل ما ضُبط على \"تطبيق + رسالة\" أعلاه، وعند انقطاع الإنترنت.", "{name}'s basic phone": "هاتف {name} العادي", "Medicine reminders by SMS": "تذكير الدواء برسالة نصية", "Reply 1 taken, 2 remind me later, 9 help": "رد 1 تم، 2 ذكّرني لاحقًا، 9 مساعدة", "Voice call if no reply": "اتصال صوتي عند عدم الرد", "An automated call 15 minutes later": "اتصال آلي بعد 15 دقيقة", "Message language": "لغة الرسائل", 'Text size': 'حجم الخط', 'Large': 'كبير', 'On': 'مفعّل', 'Off': 'متوقف', 'Demo and testing tools': 'أدوات العرض والاختبار', 'Not part of the real app': 'ليست جزءًا من التطبيق الفعلي', 'Prescriptions, reports and lab results': 'الوصفات والتقارير ونتائج المختبر',
 'Members, consent, access': 'الأعضاء والموافقة والاطلاع',
 'Check-in, escalation, alerts': 'المتابعة والتصعيد والتنبيهات',
 '1 translation to check': 'ترجمة واحدة للمراجعة',
@@ -842,7 +844,7 @@ function openItems(p) {
   if (can('voice')) pv(p).forEach(v => out.push({ kind: 'voice', v, tier: 4, handled: false, t: v.t, head: tr('Voice note from {name} — check translation', { name: mName(v.who) }) }));
   if (p.rxChange && !p.rxChange.ack.includes(me()) && S.role !== 'professional') out.push({ kind: 'rx', tier: 4, handled: false, t: 0, head: tr('Prescription change to confirm') });
   const [h, m] = p.ciTime.split(':').map(Number);
-  if (!checkedInToday(p) && now() > at(0, h, m) && !out.some(i => i.kind === 'alert' && i.x.ciMiss)) out.push({ kind: 'ci', tier: 3, handled: false, t: at(0, h, m), head: tr('Check-in due at {time}', { time: p.ciTime }) });
+  if (!isNurse() && !checkedInToday(p) && now() > at(0, h, m) && !out.some(i => i.kind === 'alert' && i.x.ciMiss)) out.push({ kind: 'ci', tier: 3, handled: false, t: at(0, h, m), head: tr('Check-in due at {time}', { time: p.ciTime }) });
   return out.sort((a, b) => a.tier - b.tier || a.handled - b.handled || b.t - a.t);
 }
 const needsYou = p => openItems(p).filter(i => !i.handled);
@@ -916,7 +918,7 @@ function vDash() {
       <div class="bn-big sm">${bp.v}/${bp.v2}</div><p class="bn-cap">${esc(vitalsLine.t)}</p></a>
     <a class="bn-c t-well" href="#/health/checkin"><p class="bn-ch"><span class="bn-ci">${ic('smile')}</span>${tr('Wellbeing')}</p>
       ${mood ? `<div class="bn-big sm">${et(mood[1])}</div><p class="bn-cap">${ci.sleep != null ? esc(tr('{h} h sleep · {n}/3 meals', { h: ci.sleep, n: ci.meals.length })) : esc(tr('{n}/3 meals', { n: ci.meals.length }))}</p>`
-        : `<div class="bn-big sm">${tr('Check-in due')}</div><p class="bn-cap">${esc(tr('{time} · {name}', { time: p.ciTime, name: mName(p.ciBy) }))}</p>`}</a></div>`;
+        : `<div class="bn-big sm">${tr('Check-in due')}</div><p class="bn-cap">${isNurse() ? esc(p.ciTime) : esc(tr('{time} · {name}', { time: p.ciTime, name: mName(p.ciBy) }))}</p>`}</a></div>`;
   const openT = p.tasks.filter(t => !t.done).sort((x, y) => x.due - y.due);
   const people = [...new Set(openT.map(t => t.who).filter(Boolean))].slice(0, 3);
   const dt = next ? new Date(next.t) : null;
@@ -930,8 +932,8 @@ function vDash() {
   const roles = ''; // V2.6: "Who is this app for?" section removed
   return `<div class="bn"><p class="bn-sec"><span>${tr('Right now')}</span></p>${hero}
     <p class="bn-sec"><span>${tr("Today's care")}</span></p>${care}
-    <p class="bn-sec"><span>${tr('Family and plans')}</span></p>${plans}
-    <p class="bn-sec"><span>${tr('Latest')}</span></p>${latest}${roles}</div>`;
+    ${isNurse() ? nurseToday(p, next) : `<p class="bn-sec"><span>${tr('Family and plans')}</span></p>${plans}
+    <p class="bn-sec"><span>${tr('Latest')}</span></p>${latest}`}${roles}</div>`;
 }
 
 function tlItem(x) {
@@ -1191,8 +1193,9 @@ function apWhen(w) {
 const dkey = t => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 function calItems(p) {
   const appts = p.appts.slice().sort((a, b) => a.t - b.t);
-  const tasks = (p.tasks || []).filter(t => !t.done && t.due).sort((a, b) => a.due - b.due);
-  return { up: appts.filter(a => !a.past), past: appts.filter(a => a.past).reverse(), tasks };
+  const tasks = isNurse() ? [] : (p.tasks || []).filter(t => !t.done && t.due).sort((a, b) => a.due - b.due);
+  const visits = isNurse() ? (p.reports || []).slice().sort((a, b) => b.t - a.t) : [];
+  return { up: appts.filter(a => !a.past), past: appts.filter(a => a.past).reverse(), tasks, visits };
 }
 function calGrid(p, it) {
   const week = (UI.calV || 'week') === 'week';
@@ -1202,7 +1205,7 @@ function calGrid(p, it) {
   else { base.setDate(1); base.setMonth(base.getMonth() + (UI.calM || 0)); start = base; count = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate(); lead = base.getDay(); }
   const mark = {};
   const add = (t, k) => { const key = dkey(t); (mark[key] = mark[key] || new Set()).add(k); };
-  it.up.forEach(a => add(a.t, 'ap')); it.tasks.forEach(t => add(t.due, 'tk')); it.past.forEach(a => add(a.t, 'ps'));
+  it.up.forEach(a => add(a.t, 'ap')); it.tasks.forEach(t => add(t.due, 'tk')); it.past.forEach(a => add(a.t, 'ps')); it.visits.forEach(r => add(r.t, 'nv'));
   const today = dkey(now()), wk = [...Array(7)].map((_, i) => new Date(2024, 8, 1 + i).toLocaleDateString(loc(), { weekday: 'narrow' }));
   let cells = '';
   for (let i = 0; i < lead; i++) cells += '<span class="cg-e"></span>';
@@ -1220,13 +1223,14 @@ function calGrid(p, it) {
     <div class="cg-top"><h2>${esc(title)}</h2><div class="cg-nav"><button class="ibtn" data-act="calNav" data-v="-1" aria-label="${esc(tr(week ? 'Previous week' : 'Previous month'))}">${ic(prev)}</button><button class="ibtn" data-act="calNav" data-v="1" aria-label="${esc(tr(week ? 'Next week' : 'Next month'))}">${ic(next)}</button></div><div class="nt-seg cg-v" role="group" aria-label="${esc(tr('Calendar view'))}">${[['week', 'Week'], ['month', 'Month']].map(([v, l]) => `<button type="button" class="${(UI.calV || 'week') === v ? 'on' : ''}" aria-pressed="${(UI.calV || 'week') === v}" data-act="calView" data-v="${v}">${tr(l)}</button>`).join('')}</div></div>
     <div class="cg-w" aria-hidden="true">${wk.map(w => `<span>${esc(w)}</span>`).join('')}</div>
     <div class="cg-g ${week ? 'wk' : ''}">${cells}</div>
-    <div class="cg-k"><span><b class="ap"></b>${tr('Appointment')}</span><span><b class="tk"></b>${tr('Task')}</span><span><b class="ps"></b>${tr('Past visit')}</span>${off ? `<button class="linkbtn" data-act="calToday">${tr('Today')}</button>` : ''}</div>
+    <div class="cg-k"><span><b class="ap"></b>${tr('Appointment')}</span>${isNurse() ? `<span><b class="nv"></b>${tr('My visit')}</span>` : `<span><b class="tk"></b>${tr('Task')}</span>`}<span><b class="ps"></b>${tr('Past visit')}</span>${off ? `<button class="linkbtn" data-act="calToday">${tr('Today')}</button>` : ''}</div>
   </section>`;
 }
 const taskRow = t => `<a class="cal-t" href="#/family/tasks"><span class="cal-ti">${ic('list-checks')}</span><span class="ap-tx"><strong>${et(t.title)}</strong><span>${esc(fD(t.due))} · ${fT(t.due)} · ${esc(t.who ? mName(t.who) : tr('Nobody yet'))}</span></span>${ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right')}</a>`;
 const pastRow = a => `<article class="apc2 pastc"><div class="apc2-m">${dtile(a.t, 'sm')}<span class="ap-tx"><strong>${et(a.doctor)}</strong><span>${et(a.spec)}</span></span></div>${a.notes ? `<p class="pastn">${ic('file-text')} <span>${et(a.notes)}</span></p>` : ''}</article>`;
 function vAppts() {
   const p = P();
+  if (isNurse()) return vVisits(p);
   if (UI.aw) return apWizard();
   if (UI.apd) { const a = p.appts.find(x => x.id === UI.apd.id); if (a) return apDetail(a); UI.apd = null; }
   const it = calItems(p);
@@ -1247,6 +1251,57 @@ function vAppts() {
       ${it.past.map(pastRow).join('') || `<p class="muted">${tr('No earlier visits yet.')}</p>`}`;
   }
   return `<div class="wz cal">${calGrid(p, it)}${list}</div>${wzFoot(`<button class="wz-go" data-act="apAdd">${ic('plus')} ${tr('Add appointment')}</button>`)}${disclaimer()}`;
+}
+
+/* V2.6: Nurse view of the Calendar tab = "Visits". Her visit log plus the doctor appointments, read-only:
+   no family tasks, no "who takes her", no reminders, no booking. */
+const VISIT_DONE = [['vit', 'Checked vitals'], ['wound', 'Wound care'], ['inj', 'Gave medicine or injection'], ['lab', 'Took a blood sample'], ['meds', 'Checked the medicines']];
+const nurseAp = a => `<article class="apc2"><div class="apc2-m">${dtile(a.t, 'sm')}<span class="ap-tx"><strong>${et(a.doctor)}</strong><span>${et(a.spec)} · ${fT(a.t)}</span>${a.place ? `<span>${et(a.place)}</span>` : ''}</span>${pill('clock', inDays(Math.ceil((a.t - now()) / D)), 'sm')}</div></article>`;
+const visitRow = r => `<article class="apc2 vlog"><div class="apc2-m">${dtile(r.t, 'sm')}<span class="ap-tx"><strong>${tr('Home visit')} · ${fT(r.t)}</strong><span>${et(PROVIDERS.find(x => x.id === r.prov)?.name || '')}</span></span></div>
+  ${(r.done || []).length || r.bp || r.sugar ? `<p class="vlog-d">${(r.done || []).map(k => `<span>${ic('check')} ${tr((VISIT_DONE.find(d => d[0] === k) || [k, k])[1])}</span>`).join('')}${r.bp ? `<span>${ic('heart-pulse')} ${esc(r.bp)} ${tr('mmHg')}</span>` : ''}${r.sugar ? `<span>${ic('droplet')} ${esc(r.sugar)} ${tr('mg/dL')}</span>` : ''}</p>` : ''}
+  ${tx(r.text) ? `<p class="pastn">${ic('file-text')} <span>${et(r.text)}</span></p>` : ''}</article>`;
+function vVisits(p) {
+  const it = calItems(p);
+  let list;
+  if (UI.calD) {
+    const on = x => dkey(x) === UI.calD, [yy, mm, dd] = UI.calD.split('-').map(Number);
+    const dayA = it.up.filter(a => on(a.t)), dayV = it.visits.filter(r => on(r.t)), dayP = it.past.filter(a => on(a.t));
+    const label = new Date(yy, mm - 1, dd).toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' });
+    list = `<div class="cal-day"><h2>${esc(label)}</h2><button class="linkbtn" data-act="calDay" data-k="">${tr('Show everything')}</button></div>
+      ${dayV.map(visitRow).join('')}${dayA.map(nurseAp).join('')}${dayP.map(pastRow).join('')}
+      ${dayA.length + dayV.length + dayP.length ? '' : `<p class="muted cal-none">${tr('Nothing on this day.')}</p>`}`;
+  } else {
+    list = `<p class="bn-sec"><span>${tr('My visits')}</span></p>
+      ${it.visits.map(visitRow).join('') || `<p class="muted">${tr('No visits logged yet.')}</p>`}
+      ${it.up.length ? `<p class="bn-sec"><span>${tr('Doctor appointments')}</span></p>${it.up.map(nurseAp).join('')}` : ''}
+      <p class="bn-sec"><span>${tr('Past appointments')}</span></p>
+      ${it.past.map(pastRow).join('') || `<p class="muted">${tr('No earlier visits yet.')}</p>`}`;
+  }
+  return `<div class="wz cal">${calGrid(p, it)}${list}</div>${wzFoot(`<button class="wz-go" data-act="visitSheet">${ic('clipboard-plus')} ${tr('Log a visit')}</button>`)}${disclaimer()}`;
+}
+const visitForm = () => `<form data-form="visit" class="form vform">
+  <fieldset><legend>${tr('What did you do?')}</legend><div class="vchk">${VISIT_DONE.map(([k, l]) => `<label><input type="checkbox" name="d_${k}"> ${tr(l)}</label>`).join('')}</div></fieldset>
+  <fieldset><legend>${tr('Readings (optional)')}</legend><div class="vread">
+    <label>${tr('Blood pressure')} <small>${tr('mmHg')}</small><span class="vbp"><input type="number" name="sys" inputmode="numeric" min="60" max="260" aria-label="${esc(tr('Top number'))}" placeholder="120"><b>/</b><input type="number" name="dia" inputmode="numeric" min="30" max="160" aria-label="${esc(tr('Bottom number'))}" placeholder="80"></span></label>
+    <label>${tr('Sugar')} <small>${tr('mg/dL')}</small><input type="number" name="sug" inputmode="numeric" min="20" max="600" placeholder="110"></label></div></fieldset>
+  <div><label for="vn">${tr('Notes for the family')}</label><textarea id="vn" name="notes" rows="3" required placeholder="${esc(tr('How she is, what changed, when you come next'))}"></textarea></div>
+  <button class="btn pri">${tr('Save visit')}</button><button type="button" class="btn" data-act="close">${tr('Cancel')}</button></form>`;
+/* Same family alert as a reading entered on the Health page, for readings taken during a visit. */
+function vitAlert(p, type, r) {
+  const lvl = sev(p, type, r); if (lvl === 'ok') return;
+  const names = lvl === 'warn' ? p.chain.slice(0, 2) : p.chain.slice(), nm = jn(names.map(mB)), val = type === 'bp' ? r.v + '/' + r.v2 : r.v;
+  const key = type === 'bp' ? (lvl === 'bad' ? 'Blood pressure {v} is at crisis level. Whole family alerted: {names}.' : 'Blood pressure {v} is outside the alert range. {names} notified.')
+    : (lvl === 'bad' ? 'Blood sugar {v} {u} is at an urgent level. Whole family alerted: {names}.' : 'Blood sugar {v} {u} is outside the alert range. {names} notified.');
+  addTL(p, { src: 'system', cat: 'Vitals', important: true, vit: { type, val: val + '', lvl, low: /low/i.test(sevLabel(p, type, r, lvl)) }, text: bi(key, { v: val, u: B('mg/dL'), names: nm }) });
+}
+/* V2.6: nurse's Today: her last visit, a button to log one, and the next doctor appointment (no escort, no family feed). */
+function nurseToday(p, next) {
+  const last = (p.reports || []).slice().sort((a, b) => b.t - a.t)[0];
+  return `<p class="bn-sec"><span>${tr('Visits')}</span></p>
+    <div class="bn-grid"><a class="bn-c t-well" href="#/appts"><p class="bn-ch"><span class="bn-ci">${ic('clipboard-check')}</span>${tr('My last visit')}</p>
+      <div class="bn-big sm">${last ? esc(fD(last.t)) : tr('None yet')}</div>${last && tx(last.text) ? `<p class="bn-cap nlv">${et(last.text)}</p>` : ''}</a>
+    <div class="bn-c t-appt"><p class="bn-ch"><span class="bn-ci">${ic('clipboard-plus')}</span>${tr('Visit today')}</p><p class="bn-cap b">${tr('Log what you did so the family sees it.')}</p><button class="bn-btn sm" data-act="visitSheet">${tr('Log a visit')}</button></div></div>
+    ${next ? `<a class="bn-c t-appt bn-wide nap" href="#/appts">${dtile(next.t, 'sm')}<div class="bn-info"><p class="bn-ch k">${tr('Next doctor appointment')}</p><h2>${et(next.doctor)}</h2><p class="bn-cap">${et(next.spec)} · ${fT(next.t)}</p></div></a>` : ''}`;
 }
 
 /* V2.6: Documents moved out of Calendar into its own page under More. */
@@ -1588,7 +1643,7 @@ const MORE_G = [['Updates', ['timeline', 'voice']], ['Care team', ['providers', 
 const MORE_T = { timeline: 'appt', voice: 'med', providers: 'well', apps: 'task', docs: 'appt', qr: 'vit', privacy: 'plain', settings: 'plain' };
 function vMore() {
   const p = P();
-  return `<h1>${tr('More')}</h1><div class="mo">${MORE_G.map(([g, ks]) => { const row = ks.filter(k => can(k)); if (!row.length) return ''; return `<p class="bn-sec"><span>${tr(g)}</span></p><div class="mo-g">${row.map(k => `<a class="mo-r" href="#/${k}"><span class="mo-i t-${MORE_T[k]}">${ic(R[k].i)}</span><span class="m-tx"><strong>${tr(R[k].l)}</strong><span class="small muted">${k === 'voice' && pv(p).length ? esc(tr(pv(p).length === 1 ? '1 translation to check' : '{n} translations to check', { n: pv(p).length })) : tr(R[k].d)}</span></span>${k === 'voice' && pv(p).length ? `<span class="mo-b" aria-label="${esc(tr('{n} to check', { n: pv(p).length }))}">${pv(p).length}</span>` : ''}${ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right', 'chev')}</a>`).join('')}</div>`; }).join('')}</div>`;
+  return `<h1>${tr('More')}</h1><div class="mo">${MORE_G.map(([g, ks]) => { const row = ks.filter(k => can(k)); if (!row.length) return ''; return `<p class="bn-sec"><span>${tr(g)}</span></p><div class="mo-g">${row.map(k => `<a class="mo-r" href="#/${k}"><span class="mo-i t-${MORE_T[k]}">${ic(R[k].i)}</span><span class="m-tx"><strong>${tr(navL(k))}</strong><span class="small muted">${k === 'voice' && pv(p).length ? esc(tr(pv(p).length === 1 ? '1 translation to check' : '{n} translations to check', { n: pv(p).length })) : tr(R[k].d)}</span></span>${k === 'voice' && pv(p).length ? `<span class="mo-b" aria-label="${esc(tr('{n} to check', { n: pv(p).length }))}">${pv(p).length}</span>` : ''}${ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right', 'chev')}</a>`).join('')}</div>`; }).join('')}</div>`;
 }
 /* V2.6: gear menu = a plain list of real app settings, then the demo/testing tools folded away underneath. */
 const chev = () => ic(S.lang === 'ar' ? 'chevron-left' : 'chevron-right', 'dl-c');
@@ -1964,15 +2019,15 @@ function hRec() {
 const R = {
   dashboard: { i: 'house', l: 'Today', roles: 'cfp', f: vDash },
   health: { i: 'heart-pulse', l: 'Health', roles: 'cfp', f: vHealth },
-  appts: { i: 'calendar-days', l: 'Calendar', roles: 'cfp', f: vAppts },
+  appts: { i: 'calendar-days', l: 'Calendar', lp: 'Visits', roles: 'cfp', f: vAppts },
   family: { i: 'users', l: 'Family', roles: 'cf', f: vFamily },
   more: { i: 'layout-grid', l: 'More', roles: 'cfp', f: vMore },
-  timeline: { i: 'messages-square', l: 'Timeline', d: 'All updates and alerts', roles: 'cfp', f: vTimeline },
+  timeline: { i: 'messages-square', l: 'Timeline', d: 'All updates and alerts', roles: 'cf', f: vTimeline },
   voice: { i: 'mic', l: 'Helper voice notes', d: 'Check translations from the helper', roles: 'cf', f: vVoice },
-  providers: { i: 'stethoscope', l: 'Home-care providers', d: 'Nurses, physio and labs', roles: 'cfp', f: vProviders },
+  providers: { i: 'stethoscope', l: 'Home-care providers', d: 'Nurses, physio and labs', roles: 'cf', f: vProviders },
   docs: { i: 'file-text', l: 'Documents', d: 'Prescriptions, reports and lab results', roles: 'cfp', f: vDocs },
   qr: { i: 'qr-code', l: 'Emergency QR', d: 'Wallet card for paramedics', roles: 'cf', f: vQR },
-  apps: { i: 'plug', l: 'App connections', d: 'My Hakeem, Riaya, WhatsApp', roles: 'cfp', f: vApps },
+  apps: { i: 'plug', l: 'App connections', d: 'My Hakeem, Riaya, WhatsApp', roles: 'cf', f: vApps },
   wear: { i: 'watch', l: 'Wearables', d: 'Heart rate, steps and sleep', roles: 'cfp', f: vWear },
   privacy: { i: 'shield-check', l: 'Privacy and roles', d: 'Members, consent, access', roles: 'c', f: vPrivacy },
   settings: { i: 'settings', l: 'Settings', d: 'Check-in, escalation, alerts', roles: 'cfp', f: vSettings },
@@ -1988,9 +2043,9 @@ function shell(route, body) {
   const p = P(), n = bellCount(), cur = NAV.includes(route) ? route : 'more', nav = NAV.filter(k => can(k));
   return `<a class="skip" href="#main" data-act="skip">${tr('Skip to content')}</a><div class="shell">
   <nav class="rail" aria-label="${esc(tr('Main'))}"><div class="brand"><img class="logo-mark" src="assets/logo-mark.svg" alt=""> ${tr('Ma3kom')}</div>
-    ${nav.map(k => `<a href="#/${k}" class="${k === route ? 'on' : ''}" ${k === route ? 'aria-current="page"' : ''}>${ic(R[k].i)}<span>${tr(R[k].l)}</span></a>`).join('')}
+    ${nav.map(k => `<a href="#/${k}" class="${k === route ? 'on' : ''}" ${k === route ? 'aria-current="page"' : ''}>${ic(R[k].i)}<span>${tr(navL(k))}</span></a>`).join('')}
     <p class="sec">${tr('More')}</p>
-    ${MORE_G.flatMap(g => g[1]).filter(k => can(k)).map(k => `<a href="#/${k}" class="sub ${k === route ? 'on' : ''}" ${k === route ? 'aria-current="page"' : ''}>${ic(R[k].i)}<span>${tr(R[k].l)}</span></a>`).join('')}
+    ${MORE_G.flatMap(g => g[1]).filter(k => can(k)).map(k => `<a href="#/${k}" class="sub ${k === route ? 'on' : ''}" ${k === route ? 'aria-current="page"' : ''}>${ic(R[k].i)}<span>${tr(navL(k))}</span></a>`).join('')}
   </nav>
   <div class="main">
     <header class="top">
@@ -2004,7 +2059,7 @@ function shell(route, body) {
     ${S.hideDemo ? '' : `<div class="banner demo">${ic('flask-conical')} <span>${tr('Prototype — demo data only. No real medical data is stored or sent.')}</span><button class="xbtn" data-act="hideDemo" aria-label="${esc(tr('Dismiss'))}">${ic('x')}</button></div>`}
     <main class="content" id="main" tabindex="-1">${body}</main>
   </div>
-  <nav class="tabbar" aria-label="${esc(tr('Main'))}">${nav.map(k => `<a href="#/${k}" class="${k === cur ? 'on' : ''}" ${k === cur ? 'aria-current="page"' : ''}><span class="ti">${ic(R[k].i)}</span><span>${tr(R[k].l)}</span>${k === 'dashboard' && n ? `<span class="tdot" aria-hidden="true"></span>` : ''}</a>`).join('')}</nav>
+  <nav class="tabbar" aria-label="${esc(tr('Main'))}">${nav.map(k => `<a href="#/${k}" class="${k === cur ? 'on' : ''}" ${k === cur ? 'aria-current="page"' : ''}><span class="ti">${ic(R[k].i)}</span><span>${tr(navL(k))}</span>${k === 'dashboard' && n ? `<span class="tdot" aria-hidden="true"></span>` : ''}</a>`).join('')}</nav>
   </div>`;
 }
 
@@ -2191,6 +2246,7 @@ const A = {
   vadd: () => { UI.vadd = !UI.vadd; render(); const i = $('#v1'); if (i) i.focus(); },
   wsheet: () => wsheet(),
   closeSheet: () => closeModal(),
+  visitSheet: () => modal(`<div class="sh-h"><h2>${tr('Log a visit')}</h2><button class="ibtn" data-act="closeSheet" aria-label="${esc(tr('Close'))}">${ic('x')}</button></div>${visitForm()}`),
   wearOff2: () => { P().wear.on = false; closeModal(); upd(); },
   pf: d => { UI.pf = d.k; render(); },
   cwMood: d => { UI.cw.mood = +d.k; render(); },
@@ -2421,6 +2477,16 @@ const A = {
 
 /* ---------- forms ---------- */
 const F = {
+  visit: v => {
+    const p = P(), done = VISIT_DONE.filter(([k]) => v['d_' + k]).map(([k]) => k), notes = (v.notes || '').trim();
+    const bp = v.sys && v.dia ? `${+v.sys}/${+v.dia}` : '', sugar = v.sug ? String(+v.sug) : '';
+    p.reports = p.reports || [];
+    p.reports.unshift({ id: uid(), prov: 'p1', t: now(), text: notes, done, bp, sugar, by: me() });
+    if (bp) { p.vitals.bp.push({ t: now(), v: +v.sys, v2: +v.dia, by: me() }); vitAlert(p, 'bp', p.vitals.bp.at(-1)); }
+    if (sugar) { p.vitals.sugar.push({ t: now(), v: +v.sug, by: me() }); vitAlert(p, 'sugar', p.vitals.sugar.at(-1)); }
+    addTL(p, { src: 'professional', who: me(), cat: 'Visit report', text: notes });
+    log('Logged a home visit'); closeModal(); upd(); toast(tr('Visit saved. The family can see it.'));
+  },
   crisis: v => { const p = P(); p.crisis = Object.assign({}, crisisOf(p), { sys: +v.sys, dia: +v.dia, sugLo: +v.sugLo, sugHi: +v.sugHi }); log('Changed emergency rules'); closeModal(); upd(); toast(tr('Emergency rules saved')); },
   post: (v, f) => { closeModal(); addTL(P(), { src: { caregiver: 'family', family: 'family', helper: 'helper', professional: 'professional' }[S.role], who: me(), cat: v.cat, text: v.text, important: !!v.imp }); f.reset(); upd(); toast(tr('Update posted')); },
   checkin: (v, f) => {

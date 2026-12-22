@@ -1075,3 +1075,23 @@ span.swt{display:inline-block;pointer-events:none}
 .cg-nav .ibtn{width:36px;height:36px;border:0}
 .cg-v{margin:0;width:auto;padding:2px;flex:none}
 .cg-v button{min-width:0;min-height:32px;padding:0 10px;font-size:.8rem}
+
+/* V2.6: nurse Visits page and visit log */
+:is(.cg-dots,.cg-k) .nv{background:var(--ok)}
+.vlog-d{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.vlog-d span{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--ok-soft);color:var(--ok);font-size:.82rem;font-weight:600}
+.vform fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
+.vform legend{font-weight:700;margin-bottom:6px}
+.vchk{display:grid;gap:6px}
+.vchk label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.vchk input{width:20px;height:20px;accent-color:var(--brand)}
+.vread{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.vread label{display:grid;gap:4px;font-size:.9rem;font-weight:600}.vread small{font-weight:400;color:var(--muted)}
+.vbp{display:flex;align-items:center;gap:4px}.vbp b{color:var(--muted)}
+.vread input{width:100%;min-width:0;min-height:44px}
+.nap{display:flex;align-items:center;gap:14px}
+.nlv{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.wz.cal{grid-template-columns:minmax(0,1fr)}
+.form.vform{grid-template-columns:minmax(0,1fr)}
+.vform>*,.vform .btn{grid-column:1/-1}
+.vform textarea{width:100%;box-sizing:border-box}

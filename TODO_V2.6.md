@@ -36,9 +36,9 @@ Tick each box when it's done: `- [x]`.
 - [x] Add emergency rules: what counts as an emergency and what's a normal alert (e.g. sugar above X sends an emergency SMS to family)
 
 ## Nurse interface
-- [ ] Limit what she can see: only what she needs for visits
-- [ ] She can see past appointments and log each visit
-- [ ] Hide the family logistics (who's taking him, etc.)
+- [x] Limit what she can see: only what she needs for visits
+- [x] She can see past appointments and log each visit
+- [x] Hide the family logistics (who's taking him, etc.)
 
 ## Home keeper interface
 - [ ] Add an emergency button
