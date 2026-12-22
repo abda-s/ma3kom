@@ -1045,3 +1045,24 @@ span.swt{display:inline-block;pointer-events:none}
 .lv-l .ico{color:var(--lvc);margin-top:2px}
 .lv-ci{display:grid;gap:6px;font-size:.88rem;color:var(--muted)}
 .lv .wz-go{min-height:48px}
+
+/* V2.6: calendar redesign (month view on top) */
+.cg{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:12px 12px 10px;box-shadow:var(--shadow)}
+.cg-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.cg-top h2{margin:0;font-size:1.1rem}
+.cg-w,.cg-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cg-w span{font-size:.75rem;font-weight:700;color:var(--muted);padding:4px 0}
+.cg-d{position:relative;display:grid;place-items:center;aspect-ratio:1;min-height:40px;border:0;border-radius:12px;background:none;font:inherit;font-weight:600;color:var(--ink);cursor:pointer;padding:0}
+.cg-d>span{width:34px;height:34px;display:grid;place-items:center;border-radius:50%}
+.cg-d:hover{background:var(--bg)}
+.cg-d.td>span{border:2px solid var(--brand);color:var(--brand)}
+.cg-d.sel>span{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.cg-dots{position:absolute;bottom:3px;left:0;right:0;display:flex;justify-content:center;gap:3px}
+.cg-dots b,.cg-k b{width:6px;height:6px;border-radius:50%;display:inline-block}
+:is(.cg-dots,.cg-k) .ap{background:var(--brand)}:is(.cg-dots,.cg-k) .tk{background:var(--warn)}:is(.cg-dots,.cg-k) .ps{background:var(--muted)}
+.cg-k{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+.cg-k span{display:inline-flex;align-items:center;gap:6px}.cg-k .linkbtn{margin-inline-start:auto}
+.cal-day{display:flex;align-items:center;justify-content:space-between;gap:8px}.cal-day h2{margin:0;font-size:1.1rem}
+.cal-none{text-align:center;padding:16px 0}
+.cal-t{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;text-decoration:none;color:var(--ink)}
+.cal-ti{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--warn-soft);color:var(--warn);flex:none}
+.cal-t .ap-tx{flex:1}
